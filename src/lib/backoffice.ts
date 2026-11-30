@@ -130,6 +130,23 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "v1.8",
+    version: "v1.8",
+    date: "30 Nov 2026",
+    title: "Integración de Tarifas Privadas Reales (521 Referencias) en /acceso",
+    tag: "Arquitectura",
+    summary: "Extracción e integración completa del tarifario oficial de TCD Ortodoncia en el área privada para clínicas autorizadas, con buscador y filtros por familia.",
+    details: [
+      {
+        area: "Portal Clínicas (/acceso)",
+        items: [
+          "Cargadas 521 referencias reales organizadas en 5 bloques (Aparatología fija, Removible, Funcional, Férulas y Componentes).",
+          "Buscador instantáneo por aparato/referencia y pestañas por familia, visibles exclusivamente tras iniciar sesión.",
+        ],
+      },
+    ],
+  },
+  {
     id: "v1.7",
     version: "v1.7",
     date: "30 Nov 2026",

@@ -3,7 +3,8 @@ import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { LABS, PLATFORMS } from "@/lib/data";
-import { Lock, Upload, File, Truck, Arrow, Check, Phone, WhatsApp, Cube } from "@/components/Icons";
+import { TCD_TARIFAS } from "@/lib/tarifas";
+import { Lock, Upload, File, Truck, Arrow, Check, Phone, WhatsApp, Cube, Search } from "@/components/Icons";
 
 function PortalContent() {
   const searchParams = useSearchParams();
@@ -13,6 +14,8 @@ function PortalContent() {
   const [selectedCity, setSelectedCity] = useState<"santander" | "las-palmas">("santander");
   const [loggedIn, setLoggedIn] = useState(false);
   const [registered, setRegistered] = useState(false);
+  const [tarifaCat, setTarifaCat] = useState<string>(TCD_TARIFAS[0]?.category || "");
+  const [tarifaSearch, setTarifaSearch] = useState("");
 
   const activeLab = LABS.find((l) => l.id === selectedCity) || LABS[0];
 
@@ -110,13 +113,93 @@ function PortalContent() {
 
           {tab === "login" && (
             loggedIn ? (
-              <div className="py-6 text-center space-y-4">
-                <span className="w-14 h-14 rounded-2xl bg-emerald-500 text-white grid place-items-center mx-auto"><Check className="w-7 h-7" /></span>
-                <h3 className="font-display text-2xl">Sesión iniciada (Demo)</h3>
-                <p className="text-graphite/60 text-sm max-w-md mx-auto">
-                  En producción, estas mismas credenciales unifican tu acceso al catálogo con tarifas privadas y a la plataforma de <strong>TCD {activeLab.city}</strong>.
-                </p>
-                <Link href="/catalogo" className="btn btn-primary">Ir al catálogo</Link>
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-graphite/10">
+                  <div className="flex items-center gap-3">
+                    <span className="w-10 h-10 rounded-xl bg-emerald-500 text-white grid place-items-center shrink-0"><Check className="w-5 h-5" /></span>
+                    <div>
+                      <h3 className="font-display text-xl leading-none">Tarifas privadas TCD Ortodoncia</h3>
+                      <p className="text-graphite/60 text-xs mt-1">Clínica autorizada · Sede {activeLab.city}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setLoggedIn(false)}
+                    className="text-xs font-semibold text-graphite/55 hover:text-graphite underline self-start sm:self-auto"
+                  >
+                    Cerrar sesión
+                  </button>
+                </div>
+
+                <div className="relative">
+                  <Search className="w-4 h-4 text-graphite/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    value={tarifaSearch}
+                    onChange={(e) => setTarifaSearch(e.target.value)}
+                    placeholder="Buscar aparato o referencia (ej. MARPE, D.A.M.A., Hawley, férula…)"
+                    className="input !pl-10 !py-2.5 text-sm"
+                  />
+                </div>
+
+                {!tarifaSearch.trim() && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {TCD_TARIFAS.map((c) => {
+                      const active = tarifaCat === c.category;
+                      return (
+                        <button
+                          key={c.category}
+                          type="button"
+                          onClick={() => setTarifaCat(c.category)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${active ? "bg-graphite text-white" : "bg-bone text-graphite/70 hover:text-graphite"}`}
+                        >
+                          {c.category}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="max-h-[440px] overflow-y-auto pr-1 space-y-5">
+                  {TCD_TARIFAS.filter((c) => tarifaSearch.trim() || c.category === tarifaCat).map((cat) => {
+                    const q = tarifaSearch.trim().toLowerCase();
+                    const groups = cat.groups
+                      .map((g) => ({
+                        ...g,
+                        items: q
+                          ? g.items.filter(
+                              (it) =>
+                                it.name.toLowerCase().includes(q) ||
+                                g.subcategory.toLowerCase().includes(q)
+                            )
+                          : g.items,
+                      }))
+                      .filter((g) => g.items.length > 0);
+                    if (groups.length === 0) return null;
+                    return (
+                      <div key={cat.category} className="space-y-3">
+                        {q && (
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-amber">{cat.category}</p>
+                        )}
+                        {groups.map((g) => (
+                          <div key={g.subcategory} className="rounded-2xl border border-graphite/10 overflow-hidden">
+                            <div className="bg-bone px-4 py-2.5 flex items-center justify-between">
+                              <span className="text-xs font-bold text-graphite">{g.subcategory}</span>
+                              <span className="text-[11px] text-graphite/50">{g.items.length} ref.</span>
+                            </div>
+                            <div className="divide-y divide-graphite/5 bg-white">
+                              {g.items.map((it, idx) => (
+                                <div key={`${it.name}-${idx}`} className="px-4 py-2.5 flex items-center justify-between gap-4 text-xs sm:text-sm">
+                                  <span className="text-graphite/85">{it.name}</span>
+                                  <span className="font-mono font-semibold text-graphite shrink-0">{it.price} €</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             ) : (
               <form onSubmit={(e) => { e.preventDefault(); setLoggedIn(true); }} className="space-y-5">
