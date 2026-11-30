@@ -1,10 +1,11 @@
 "use client";
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { LABS, PLATFORMS } from "@/lib/data";
-import { TCD_TARIFAS } from "@/lib/tarifas";
-import { Lock, Upload, File, Truck, Arrow, Check, Phone, WhatsApp, Cube, Search } from "@/components/Icons";
+import { CLINIC_SESSION_KEY } from "@/lib/tarifas";
+import TarifarioView from "@/components/TarifarioView";
+import { Lock, Upload, File, Truck, Arrow, Check, Phone, WhatsApp, Cube } from "@/components/Icons";
 
 function PortalContent() {
   const searchParams = useSearchParams();
@@ -12,10 +13,38 @@ function PortalContent() {
 
   const [tab, setTab] = useState<"login" | "alta">(initialTab);
   const [selectedCity, setSelectedCity] = useState<"santander" | "las-palmas">("santander");
+  const [clinicEmail, setClinicEmail] = useState("");
   const [loggedIn, setLoggedIn] = useState(false);
   const [registered, setRegistered] = useState(false);
-  const [tarifaCat, setTarifaCat] = useState<string>(TCD_TARIFAS[0]?.category || "");
-  const [tarifaSearch, setTarifaSearch] = useState("");
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(CLINIC_SESSION_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed?.email) {
+          setClinicEmail(parsed.email);
+          if (parsed.city === "santander" || parsed.city === "las-palmas") setSelectedCity(parsed.city);
+          setLoggedIn(true);
+        }
+      }
+    } catch {}
+  }, []);
+
+  const handleClinicLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = clinicEmail.trim() || "clinica@autorizada.es";
+    setClinicEmail(email);
+    setLoggedIn(true);
+    try {
+      sessionStorage.setItem(CLINIC_SESSION_KEY, JSON.stringify({ email, city: selectedCity }));
+    } catch {}
+  };
+
+  const handleClinicLogout = () => {
+    setLoggedIn(false);
+    try { sessionStorage.removeItem(CLINIC_SESSION_KEY); } catch {}
+  };
 
   const activeLab = LABS.find((l) => l.id === selectedCity) || LABS[0];
 
@@ -113,96 +142,39 @@ function PortalContent() {
 
           {tab === "login" && (
             loggedIn ? (
-              <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-graphite/10">
-                  <div className="flex items-center gap-3">
-                    <span className="w-10 h-10 rounded-xl bg-emerald-500 text-white grid place-items-center shrink-0"><Check className="w-5 h-5" /></span>
+              <div className="py-4 space-y-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <span className="w-12 h-12 rounded-2xl bg-emerald-500 text-white grid place-items-center shrink-0"><Check className="w-6 h-6" /></span>
                     <div>
-                      <h3 className="font-display text-xl leading-none">Tarifas privadas TCD Ortodoncia</h3>
-                      <p className="text-graphite/60 text-xs mt-1">Clínica autorizada · Sede {activeLab.city}</p>
+                      <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Sesión clínica activa</p>
+                      <h3 className="font-display text-2xl leading-tight">{clinicEmail}</h3>
+                      <p className="text-graphite/60 text-xs mt-0.5">Tarifas privadas desbloqueadas · TCD {activeLab.city}</p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setLoggedIn(false)}
-                    className="text-xs font-semibold text-graphite/55 hover:text-graphite underline self-start sm:self-auto"
+                    onClick={handleClinicLogout}
+                    className="text-xs font-semibold text-graphite/55 hover:text-graphite underline shrink-0"
                   >
                     Cerrar sesión
                   </button>
                 </div>
 
-                <div className="relative">
-                  <Search className="w-4 h-4 text-graphite/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    value={tarifaSearch}
-                    onChange={(e) => setTarifaSearch(e.target.value)}
-                    placeholder="Buscar aparato o referencia (ej. MARPE, D.A.M.A., Hawley, férula…)"
-                    className="input !pl-10 !py-2.5 text-sm"
-                  />
+                <div className="grid sm:grid-cols-2 gap-3 pt-2">
+                  <Link href="/catalogo#tarifas" className="btn btn-primary justify-center text-sm">
+                    Ver tarifas en Catálogo<Arrow />
+                  </Link>
+                  <Link href="/enviar-caso" className="btn bg-bone hover:bg-graphite hover:text-white text-graphite justify-center text-sm">
+                    <Upload className="w-4 h-4" />Enviar caso STL
+                  </Link>
                 </div>
-
-                {!tarifaSearch.trim() && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {TCD_TARIFAS.map((c) => {
-                      const active = tarifaCat === c.category;
-                      return (
-                        <button
-                          key={c.category}
-                          type="button"
-                          onClick={() => setTarifaCat(c.category)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${active ? "bg-graphite text-white" : "bg-bone text-graphite/70 hover:text-graphite"}`}
-                        >
-                          {c.category}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <div className="max-h-[440px] overflow-y-auto pr-1 space-y-5">
-                  {TCD_TARIFAS.filter((c) => tarifaSearch.trim() || c.category === tarifaCat).map((cat) => {
-                    const q = tarifaSearch.trim().toLowerCase();
-                    const groups = cat.groups
-                      .map((g) => ({
-                        ...g,
-                        items: q
-                          ? g.items.filter(
-                              (it) =>
-                                it.name.toLowerCase().includes(q) ||
-                                g.subcategory.toLowerCase().includes(q)
-                            )
-                          : g.items,
-                      }))
-                      .filter((g) => g.items.length > 0);
-                    if (groups.length === 0) return null;
-                    return (
-                      <div key={cat.category} className="space-y-3">
-                        {q && (
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-amber">{cat.category}</p>
-                        )}
-                        {groups.map((g) => (
-                          <div key={g.subcategory} className="rounded-2xl border border-graphite/10 overflow-hidden">
-                            <div className="bg-bone px-4 py-2.5 flex items-center justify-between">
-                              <span className="text-xs font-bold text-graphite">{g.subcategory}</span>
-                              <span className="text-[11px] text-graphite/50">{g.items.length} ref.</span>
-                            </div>
-                            <div className="divide-y divide-graphite/5 bg-white">
-                              {g.items.map((it, idx) => (
-                                <div key={`${it.name}-${idx}`} className="px-4 py-2.5 flex items-center justify-between gap-4 text-xs sm:text-sm">
-                                  <span className="text-graphite/85">{it.name}</span>
-                                  <span className="font-mono font-semibold text-graphite shrink-0">{it.price} €</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  })}
-                </div>
+                <p className="text-xs text-graphite/55">
+                  También tienes el tarifario completo desplegado justo debajo o en la sección <strong>Catálogo</strong> mientras tu sesión siga abierta.
+                </p>
               </div>
             ) : (
-              <form onSubmit={(e) => { e.preventDefault(); setLoggedIn(true); }} className="space-y-5">
+              <form onSubmit={handleClinicLogin} className="space-y-5">
                 <div>
                   <h3 className="font-display text-2xl">Acceso unificado para clínicas</h3>
                   <p className="text-graphite/60 text-sm mt-1">
@@ -211,7 +183,13 @@ function PortalContent() {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold mb-1.5">Usuario o correo de la clínica</label>
-                  <input required placeholder="clinica@ejemplo.com" className="input" />
+                  <input
+                    required
+                    value={clinicEmail}
+                    onChange={(e) => setClinicEmail(e.target.value)}
+                    placeholder="clinica@ejemplo.com"
+                    className="input"
+                  />
                 </div>
                 <div>
                   <label className="block text-sm font-semibold mb-1.5">Contraseña</label>
@@ -281,6 +259,9 @@ function PortalContent() {
           </div>
         </aside>
       </div>
+
+      {/* Tarifario completo a ancho completo cuando la clínica ha iniciado sesión */}
+      {loggedIn && <TarifarioView />}
     </div>
   );
 }

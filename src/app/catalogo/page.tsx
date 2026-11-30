@@ -1,9 +1,11 @@
 "use client";
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { CATEGORIES, PRODUCTS } from "@/lib/data";
-import { Search, Arrow, Lock, Upload } from "@/components/Icons";
+import { CLINIC_SESSION_KEY } from "@/lib/tarifas";
+import TarifarioView from "@/components/TarifarioView";
+import { Search, Arrow, Lock, Upload, Check } from "@/components/Icons";
 
 function CatalogContent() {
   const searchParams = useSearchParams();
@@ -11,6 +13,41 @@ function CatalogContent() {
 
   const [cat, setCat] = useState<string>(initialCat);
   const [query, setQuery] = useState<string>("");
+  const [clinicEmail, setClinicEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(CLINIC_SESSION_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed?.email) setClinicEmail(parsed.email);
+      }
+    } catch {}
+  }, []);
+
+  const handleLogout = () => {
+    setClinicEmail(null);
+    try { sessionStorage.removeItem(CLINIC_SESSION_KEY); } catch {}
+  };
+
+  if (clinicEmail) {
+    return (
+      <div className="space-y-6">
+        <div className="rounded-2xl bg-emerald-950 text-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="w-8 h-8 rounded-full bg-emerald-500 text-white grid place-items-center shrink-0"><Check className="w-4 h-4" /></span>
+            <p className="text-sm text-white/90">
+              Sesión clínica activa (<strong className="text-amber">{clinicEmail}</strong>) · Tarifas oficiales desbloqueadas.
+            </p>
+          </div>
+          <button type="button" onClick={handleLogout} className="text-xs font-semibold text-white/70 hover:text-white underline self-start sm:self-auto">
+            Cerrar sesión
+          </button>
+        </div>
+        <TarifarioView />
+      </div>
+    );
+  }
 
   const filtered = PRODUCTS.filter((p) => {
     const matchCat = cat === "Todos" || p.cat === cat;

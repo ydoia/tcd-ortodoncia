@@ -133,15 +133,16 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     id: "v1.8",
     version: "v1.8",
     date: "30 Nov 2026",
-    title: "Integración de Tarifas Privadas Reales (521 Referencias) en /acceso",
+    title: "Tarifario Privado (521 Referencias) Unificado en Catálogo y /acceso",
     tag: "Arquitectura",
-    summary: "Extracción e integración completa del tarifario oficial de TCD Ortodoncia en el área privada para clínicas autorizadas, con buscador y filtros por familia.",
+    summary: "Integración completa del tarifario oficial a ancho completo con filtro por defecto en 'Todas', subfamilias, buscador y sesión compartida entre /acceso y /catalogo.",
     details: [
       {
-        area: "Portal Clínicas (/acceso)",
+        area: "Catálogo y Portal (/catalogo y /acceso)",
         items: [
-          "Cargadas 521 referencias reales organizadas en 5 bloques (Aparatología fija, Removible, Funcional, Férulas y Componentes).",
-          "Buscador instantáneo por aparato/referencia y pestañas por familia, visibles exclusivamente tras iniciar sesión.",
+          "Cargadas 521 referencias reales en 5 familias con selección inicial 'Todas (521)', contadores y subfiltro por subfamilia.",
+          "Sesión unificada: al iniciar sesión en /acceso se desbloquea automáticamente el tarifario completo también en /catalogo.",
+          "Acordeones visuales a ancho completo con enlace directo 'Prescribir' hacia /enviar-caso.",
         ],
       },
     ],

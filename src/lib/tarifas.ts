@@ -1,3 +1,5 @@
+export const CLINIC_SESSION_KEY = "tcd_clinic_session_v1";
+
 export interface TarifaItem {
   name: string;
   price: string;
