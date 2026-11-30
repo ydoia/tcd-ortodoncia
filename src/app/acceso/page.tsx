@@ -83,9 +83,9 @@ function PortalContent() {
             ¿Envías modelos físicos? Descarga nuestra hoja de prescripción unificada para adjuntarla en la caja de transporte.
           </p>
           <div className="mt-6">
-            <Link href="/enviar-caso?tipo=recogida" className="flex items-center justify-between px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white text-sm font-medium transition-colors">
-              <span>Descargar Hoja Unificada</span><Arrow className="w-4 h-4 text-amber" />
-            </Link>
+            <a href="/docs/prescripcion-tcd-ortodoncia.pdf" download="Prescripcion_TCD_Ortodoncia.pdf" target="_blank" rel="noopener noreferrer" className="flex items-center justify-between px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white text-sm font-medium transition-colors">
+              <span>Descargar Hoja Unificada (PDF)</span><Arrow className="w-4 h-4 text-amber" />
+            </a>
           </div>
         </div>
       </div>

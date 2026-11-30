@@ -130,6 +130,29 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "v1.7",
+    version: "v1.7",
+    date: "30 Nov 2026",
+    title: "Logotipo con Tipografía Original y Hoja de Prescripción Oficial",
+    tag: "Diseño & UX",
+    summary: "Ajuste tipográfico del logotipo horizontal respetando la fuente original de TCD e integración de la hoja de prescripción A4 actualizada en el portal.",
+    details: [
+      {
+        area: "Identidad visual y marca",
+        items: [
+          "Actualizado el logotipo horizontal en cabecera y pie con tipografía geométrica fiel a la identidad original de TCD Ortodoncia.",
+        ],
+      },
+      {
+        area: "Portal Clínicas (/acceso)",
+        items: [
+          "Integrada la descarga directa de la Hoja de Prescripción A4 actualizada en PDF.",
+          "Inicio de auditoría técnica sobre la web actual y coordinación con Sígarus.",
+        ],
+      },
+    ],
+  },
+  {
     id: "v1.6",
     version: "v1.6",
     date: "24 Nov 2026",

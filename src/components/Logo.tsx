@@ -34,8 +34,14 @@ export default function Logo({ dark = true }: { dark?: boolean }) {
   return (
     <Link href="/" className="flex items-center gap-3 group" aria-label="TCD Ortodoncia — inicio">
       <LogoMark className="h-6" />
-      <span className={`font-display font-bold text-lg leading-none ${dark ? "text-white" : "text-graphite"}`}>
-        TCD<span className={`ml-1.5 font-medium text-[11px] tracking-[0.25em] align-middle ${dark ? "text-white/55" : "text-graphite/50"}`}>ORTODONCIA</span>
+      <span
+        style={{ fontFamily: "'Montserrat', sans-serif" }}
+        className={`font-semibold text-[18px] tracking-[0.07em] leading-none ${dark ? "text-white" : "text-graphite"}`}
+      >
+        TCD
+        <span className={`ml-2 font-normal text-[10.5px] tracking-[0.32em] align-middle ${dark ? "text-white/70" : "text-graphite/65"}`}>
+          ORTODONCIA
+        </span>
       </span>
     </Link>
   );
