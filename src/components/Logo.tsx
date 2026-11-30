@@ -36,10 +36,10 @@ export default function Logo({ dark = true }: { dark?: boolean }) {
       <LogoMark className="h-6" />
       <span
         style={{ fontFamily: "'Montserrat', sans-serif" }}
-        className={`font-semibold text-[18px] tracking-[0.07em] leading-none ${dark ? "text-white" : "text-graphite"}`}
+        className={`inline-flex items-baseline origin-left scale-x-[1.15] mr-3 font-semibold text-[17px] tracking-[0.06em] leading-none ${dark ? "text-white" : "text-graphite"}`}
       >
         TCD
-        <span className={`ml-2 font-normal text-[10.5px] tracking-[0.32em] align-middle ${dark ? "text-white/70" : "text-graphite/65"}`}>
+        <span className={`ml-2 font-normal text-[10px] tracking-[0.28em] ${dark ? "text-white/75" : "text-graphite/70"}`}>
           ORTODONCIA
         </span>
       </span>
