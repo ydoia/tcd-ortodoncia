@@ -29,7 +29,7 @@ export type AutoNews = { id: string; source: string; date: string; title: string
 export type PendingClinic = { id: string; clinic: string; doctor: string; email: string; dni: string; colegiado: string; lab: string; approved: boolean };
 export type LabCase = { id: string; clinic: string; doctor: string; product: string; type: string; lab: string; date: string; stage: string; files: string[] };
 
-export const BACKOFFICE_STORAGE_KEY = "tcd_backoffice_v4";
+export const BACKOFFICE_STORAGE_KEY = "tcd_backoffice_v5";
 
 export const INITIAL_POSTS: BackofficePost[] = [
   {
