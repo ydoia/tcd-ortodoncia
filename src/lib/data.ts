@@ -111,7 +111,7 @@ export const SOLUTIONS: Solution[] = [
     name: "MARPE y ortodoncia sobre microimplantes",
     short: "Flujo 100 % digital",
     claim: "Planificación de micros sobre TAC y férulas quirúrgicas de inserción guiada.",
-    image: "/assets/tcd/aparatologia-sobre-micro-implantes.jpg",
+    image: "/assets/tcd/marpe-sinterizado-microtornillos.jpg",
     intro:
       "Alineamos tu escaneado intraoral con el TAC y planificamos la posición de los microimplantes. Diseñamos MARPE Power-Screw, distal-mesialjet, T-Bow y toda la aparatología a medida con el tornillo que elijas.",
     bullets: [

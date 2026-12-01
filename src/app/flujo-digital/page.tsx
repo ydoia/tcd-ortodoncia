@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { SCANNERS, PLATFORMS } from "@/lib/data";
 import { Cube, Upload, Clock, Truck, Arrow, Check } from "@/components/Icons";
 
@@ -64,6 +65,47 @@ export default function FlujoDigitalPage() {
               <Link href="/acceso" className="px-4 py-2.5 rounded-2xl bg-amber font-display text-base text-graphite hover:bg-sun transition-colors">
                 Enviar vía Plataforma TCD →
               </Link>
+            </div>
+          </div>
+
+          <div className="grid lg:grid-cols-2 gap-6">
+            <div className="bg-white rounded-3xl p-6 ring-1 ring-black/5 space-y-4">
+              <div className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-graphite">
+                <Image
+                  src="/assets/tcd/marpe-sinterizado-microtornillos.jpg"
+                  alt="MARPE sinterizado sobre microtornillos en modelo impreso 3D TCD Ortodoncia"
+                  fill
+                  sizes="(min-width:1024px) 45vw, 100vw"
+                  className="object-cover"
+                />
+              </div>
+              <div>
+                <p className="tag text-titanium">Diseño CAD + Sinterizado</p>
+                <h3 className="font-display text-2xl mt-1">MARPE sobre microtornillos</h3>
+                <p className="text-graphite/60 text-sm mt-1.5">
+                  Alineación de escaneado intraoral y CBCT para diseño digital y fabricación sinterizada de alta precisión.
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-3xl p-6 ring-1 ring-black/5 space-y-4">
+              <div className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-black flex items-center justify-center">
+                <video
+                  src="/assets/tcd/ferula-memoria-elastica-tcd.mp4"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div>
+                <p className="tag text-titanium">Impresión 3D avanzada</p>
+                <h3 className="font-display text-2xl mt-1">Resina con memoria elástica</h3>
+                <p className="text-graphite/60 text-sm mt-1.5">
+                  Férulas y dispositivos con recuperación elástica en temperatura oral, entregados en estuche TCD.
+                </p>
+              </div>
             </div>
           </div>
         </div>

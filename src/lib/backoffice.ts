@@ -42,7 +42,7 @@ export const INITIAL_POSTS: BackofficePost[] = [
     metaTitle: "Taller MARPE y Flujo Digital 3D · TCD Ortodoncia",
     metaDesc: "Formación práctica para ortodoncistas sobre alineación CBCT + STL y férulas guiadas.",
     html: "<p>Sesión clínica presencial y online para equipos de ortodoncia. Revisaremos alineación de escaneado intraoral con CBCT y diseño de férulas de inserción guiada.</p>",
-    image: "/assets/tcd/aparatologia-sobre-micro-implantes.jpg",
+    image: "/assets/tcd/marpe-sinterizado-microtornillos.jpg",
     status: "published",
   },
   {
@@ -129,6 +129,23 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 ];
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
+  {
+    id: "v1.9",
+    version: "v1.9",
+    date: "01 Dic 2026",
+    title: "Material Real de Laboratorio: MARPE Sinterizado y Vídeo Resina Memoria Elástica",
+    tag: "Diseño & UX",
+    summary: "Incorporación de fotografía real de MARPE sinterizado sobre microtornillos y vídeo demostrativo de férula/resina de memoria elástica en las secciones clave.",
+    details: [
+      {
+        area: "Soluciones y Flujo Digital (/flujo-digital y /soluciones/marpe-microimplantes)",
+        items: [
+          "Sustituida la imagen de MARPE por fotografía real de estudio del disyuntor sinterizado sobre modelo impreso.",
+          "Integrado vídeo demostrativo en bucle de férula en resina con memoria elástica y estuche TCD en /flujo-digital.",
+        ],
+      },
+    ],
+  },
   {
     id: "v1.8",
     version: "v1.8",
