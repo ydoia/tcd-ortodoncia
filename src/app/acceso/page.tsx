@@ -83,12 +83,9 @@ function PortalContent() {
           <p className="text-white/55 text-sm mt-2 flex-1">
             Subida de archivos STL, DICOM, fotografías y prescripción para aparatología fija, removible, MARPE y apnea.
           </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <a href={PLATFORMS.general} target="_blank" rel="noopener noreferrer" className="btn btn-primary !py-2.5 !px-4 text-sm">
-              Entrar a plataforma<Arrow />
-            </a>
-            <Link href="/enviar-caso" className="btn btn-ghost-dark !py-2.5 !px-4 text-sm">
-              Enviar caso rápido
+          <div className="mt-6">
+            <Link href="/enviar-caso" className="btn btn-primary !py-2.5 !px-5 text-sm">
+              Enviar caso ahora<Arrow />
             </Link>
           </div>
         </div>
@@ -128,7 +125,7 @@ function PortalContent() {
           <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-bone mb-8">
             {[
               ["login", "Iniciar sesión"],
-              ["alta", "Solicitar alta (ver tarifas)"],
+              ["alta", "Solicitar alta"],
             ].map(([id, label]) => (
               <button
                 key={id}
@@ -212,7 +209,7 @@ function PortalContent() {
                 <span className="w-14 h-14 rounded-2xl bg-emerald-500 text-white grid place-items-center mx-auto"><Check className="w-7 h-7" /></span>
                 <h3 className="font-display text-2xl">Solicitud de alta recibida</h3>
                 <p className="text-graphite/60 text-sm max-w-md mx-auto">
-                  Validaremos tu nº de colegiado y clínica desde administración. Una vez autorizada la cuenta, verás las tarifas completas en tu portal.
+                  Tu solicitud se ha remitido a <strong>{activeLab.email}</strong> (TCD {activeLab.city}). Una vez aprobada por el laboratorio, podrás prescribir y consultar las tarifas privadas con el mismo acceso.
                 </p>
               </div>
             ) : (

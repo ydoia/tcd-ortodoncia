@@ -30,8 +30,19 @@ export default async function SolutionDetailPage({ params }: { params: Promise<{
               <a href="tel:+34942231236" className="btn btn-ghost-dark"><Phone />Consultar con un técnico</a>
             </div>
           </div>
-          <div className="relative aspect-[4/3] rounded-[28px] overflow-hidden ring-1 ring-white/10">
-            <Image src={sol.image} alt={sol.name} fill sizes="(min-width:1024px) 50vw, 100vw" className="object-cover" />
+          <div className="relative aspect-[4/3] rounded-[28px] overflow-hidden ring-1 ring-white/10 bg-black">
+            {sol.video ? (
+              <video
+                src={sol.video}
+                autoPlay
+                loop
+                muted
+                playsInline
+                className="h-full w-full object-contain"
+              />
+            ) : (
+              <Image src={sol.image} alt={sol.name} fill sizes="(min-width:1024px) 50vw, 100vw" className="object-cover" />
+            )}
           </div>
         </div>
       </section>

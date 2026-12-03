@@ -1,4 +1,14 @@
 export const CLINIC_SESSION_KEY = "tcd_clinic_session_v1";
+export const TARIFAS_IPC_KEY = "tcd_tarifas_ipc_pct_v1";
+
+export function applyPriceDelta(priceStr: string, pct: number): string {
+  if (!pct || Number.isNaN(pct)) return priceStr;
+  const normalized = priceStr.replace(/\./g, "").replace(",", ".").replace(/[^\d.-]/g, "");
+  const num = parseFloat(normalized);
+  if (Number.isNaN(num)) return priceStr;
+  const updated = num * (1 + pct / 100);
+  return updated.toFixed(2).replace(".", ",");
+}
 
 export interface TarifaItem {
   name: string;

@@ -1,9 +1,27 @@
 "use client";
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { PRODUCTS, LABS } from "@/lib/data";
-import { Upload, Check, Arrow, Truck, WhatsApp, File } from "@/components/Icons";
+import { PRODUCTS, LABS, PLATFORMS } from "@/lib/data";
+import { CLINIC_SESSION_KEY } from "@/lib/tarifas";
+import { Upload, Check, Arrow, Truck, WhatsApp, File, Phone, MailIcon } from "@/components/Icons";
+
+const PRESCRIPTION_FAMILIES = [
+  "Retención",
+  "Funcional",
+  "Expansión",
+  "Anclaje",
+  "Cementado Indirecto",
+  "Férulas",
+  "Disyunción",
+  "Modelos",
+  "Sagital",
+  "Bandas",
+  "Alineadores",
+  "MARPE",
+  "Apnea / D.A.M.A.-2 ®",
+  "Otros",
+];
 
 function WizardContent() {
   const searchParams = useSearchParams();
@@ -13,18 +31,43 @@ function WizardContent() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [mode, setMode] = useState<"digital" | "recogida">(initialMode);
   const [lab, setLab] = useState<string>("santander");
-  const [product, setProduct] = useState<string>(initialProduct || PRODUCTS[0].name);
-  const [format, setFormat] = useState<string>("STL / PLY / OBJ (Escaneado intraoral)");
-  const [files, setFiles] = useState<string[]>([]);
+  const [pickupCity, setPickupCity] = useState<"santander" | "bilbao" | "las-palmas">("santander");
+
+  // Datos clínica (Paso 2)
   const [clinic, setClinic] = useState("");
   const [doctor, setDoctor] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+
+  // Datos paciente, prescripción y archivos (Paso 3)
+  const [patient, setPatient] = useState("");
+  const [deliveryDate, setDeliveryDate] = useState("");
+  const [filledBy, setFilledBy] = useState("");
+  const [family, setFamily] = useState<string>("MARPE");
+  const [product, setProduct] = useState<string>(initialProduct || PRODUCTS[0].name);
+  const [format, setFormat] = useState<string>("STL / PLY / OBJ (Escaneado intraoral)");
+  const [files, setFiles] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [accepted, setAccepted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
+  // Autorellenar datos de clínica si hay sesión abierta
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(CLINIC_SESSION_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed?.email) setEmail(parsed.email);
+        if (parsed?.city === "santander" || parsed?.city === "las-palmas") setLab(parsed.city);
+      }
+    } catch {}
+  }, []);
+
   const selectedLab = LABS.find((l) => l.id === lab) || LABS[0];
+  const pickupLab = pickupCity === "las-palmas" ? LABS[1] : LABS[0];
+  const pickupLabel =
+    pickupCity === "bilbao" ? "TCD Bilbao (atención vía Santander)" : `TCD ${pickupLab.city}`;
+
   const selectedProdInfo = PRODUCTS.find((p) => p.name === product);
   const reqFilesHint = selectedProdInfo
     ? selectedProdInfo.cat === "Apnea"
@@ -41,36 +84,50 @@ function WizardContent() {
   };
 
   if (submitted) {
+    const emailSubject = encodeURIComponent(`Nuevo caso digital · ${patient || "Paciente"} · ${clinic || doctor}`);
+    const emailBody = encodeURIComponent(
+      `Laboratorio: TCD ${selectedLab.city}\nClínica: ${clinic}\nDoctor/a: ${doctor}\nTeléfono: ${phone}\nEmail: ${email}\nPaciente / ID: ${patient}\nFecha entrega deseada: ${deliveryDate || "A confirmar"}\nRellenado por: ${filledBy}\nFamilia: ${family}\nAparato: ${product}\nFormato: ${format}\nArchivos: ${files.join(", ") || "Adjuntos en plataforma"}\nObservaciones: ${notes}`
+    );
+
     return (
       <div className="bg-white rounded-[28px] p-8 lg:p-12 ring-1 ring-black/5 max-w-3xl mx-auto text-center">
         <span className="w-16 h-16 rounded-2xl bg-emerald-500 text-white grid place-items-center mx-auto">
           <Check className="w-8 h-8" />
         </span>
         <p className="tag text-titanium justify-center mt-6">Prescripción registrada</p>
-        <h2 className="font-display text-3xl lg:text-4xl mt-3">
-          {mode === "digital" ? "Hemos recibido tu caso" : "Recogida solicitada"}
-        </h2>
+        <h2 className="font-display text-3xl lg:text-4xl mt-3">Hemos recibido tu caso</h2>
         <p className="text-graphite/60 mt-3 max-w-md mx-auto">
-          El equipo de <strong>TCD {selectedLab.city}</strong> revisará los datos de <strong>{clinic || "tu clínica"}</strong> y te confirmará el plazo en menos de 2 horas laborables.
+          El equipo de <strong>TCD {selectedLab.city}</strong> ({selectedLab.email}) revisará la prescripción de <strong>{patient || "tu paciente"}</strong> y confirmará el plazo con <strong>{clinic || "tu clínica"}</strong>.
         </p>
         <div className="mt-8 bg-bone rounded-2xl p-5 text-left text-sm space-y-2">
-          <div className="flex justify-between"><span className="text-graphite/50">Laboratorio destino:</span><span className="font-medium">TCD {selectedLab.city}</span></div>
-          <div className="flex justify-between"><span className="text-graphite/50">Modalidad:</span><span className="font-medium">{mode === "digital" ? format : "Recogida física en clínica"}</span></div>
-          <div className="flex justify-between"><span className="text-graphite/50">Aparato:</span><span className="font-medium">{product}</span></div>
+          <div className="flex justify-between gap-4"><span className="text-graphite/50">Laboratorio destino:</span><span className="font-medium text-right">TCD {selectedLab.city}</span></div>
+          <div className="flex justify-between gap-4"><span className="text-graphite/50">Paciente / ID:</span><span className="font-medium text-right">{patient}</span></div>
+          <div className="flex justify-between gap-4"><span className="text-graphite/50">Prescripción:</span><span className="font-medium text-right">{family} · {product}</span></div>
+          {deliveryDate && (
+            <div className="flex justify-between gap-4"><span className="text-graphite/50">Entrega deseada:</span><span className="font-medium text-right">{deliveryDate}</span></div>
+          )}
           {files.length > 0 && (
-            <div className="flex justify-between"><span className="text-graphite/50">Archivos adjuntos:</span><span className="font-medium">{files.join(", ")}</span></div>
+            <div className="flex justify-between gap-4"><span className="text-graphite/50">Archivos adjuntos:</span><span className="font-medium text-right">{files.join(", ")}</span></div>
           )}
         </div>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <a
-            href={`https://wa.me/${selectedLab.whatsapp}?text=${encodeURIComponent(`Hola TCD ${selectedLab.city}, acabo de enviar un caso de ${product} desde la web (${clinic || doctor}).`)}`}
+            href={`mailto:${selectedLab.email}?subject=${emailSubject}&body=${emailBody}`}
+            className="btn btn-primary"
+          >
+            <MailIcon className="w-4 h-4" />Enviar copia a {selectedLab.email}
+          </a>
+          <a
+            href={`https://wa.me/${selectedLab.whatsapp}?text=${encodeURIComponent(`Hola TCD ${selectedLab.city}, acabo de enviar un caso de ${product} para el paciente ${patient} (${clinic || doctor}).`)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="btn bg-[#25D366] text-white hover:brightness-95"
           >
             <WhatsApp />Confirmar por WhatsApp
           </a>
-          <Link href="/catalogo" className="btn btn-ghost">Volver al catálogo</Link>
+          <a href={PLATFORMS.general} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+            Abrir plataforma NAS ↗
+          </a>
         </div>
       </div>
     );
@@ -85,171 +142,278 @@ function WizardContent() {
           onClick={() => setMode("digital")}
           className={`py-3.5 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all ${mode === "digital" ? "bg-graphite text-white shadow" : "text-graphite/60 hover:text-graphite"}`}
         >
-          <Upload className="w-4 h-4" />Subir escaneado STL / DICOM
+          <Upload className="w-4 h-4" />Enviar caso digital (STL / DICOM)
         </button>
         <button
           type="button"
           onClick={() => setMode("recogida")}
           className={`py-3.5 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all ${mode === "recogida" ? "bg-graphite text-white shadow" : "text-graphite/60 hover:text-graphite"}`}
         >
-          <Truck className="w-4 h-4" />Solicitar recogida física
+          <Truck className="w-4 h-4" />Solicitar recogida gratuita
         </button>
       </div>
 
-      {/* Pasos */}
-      <div className="flex flex-wrap items-center gap-3 mb-8 text-xs font-semibold uppercase tracking-widest">
-        {[
-          [1, "1. Aparato y archivos"],
-          [2, "2. Laboratorio destino"],
-          [3, "3. Datos y firma clínica"],
-        ].map(([n, label]) => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => setStep(n as 1 | 2 | 3)}
-            className={`px-4 py-2 rounded-full transition-colors ${step === n ? "bg-amber text-graphite" : "bg-silver/60 text-graphite/50"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {/* MODO RECOGIDA FÍSICA (100 % ANALÓGICO: SOLO SEDE -> WHATSAPP / LLAMAR / EMAIL + PDF) */}
+      {mode === "recogida" ? (
+        <div className="space-y-8">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-amber">Envío físico de modelos (todo analógico)</p>
+            <h2 className="font-display text-2xl sm:text-3xl mt-1">1. Selecciona tu laboratorio</h2>
+            <p className="text-sm text-graphite/60 mt-2">
+              Recogida gratuita en pedidos superiores a 50 €. Para modelos físicos, imprime nuestra hoja de prescripción e inclúyela en la caja de transporte.
+            </p>
+          </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (step < 3) setStep((s) => (s + 1) as 1 | 2 | 3);
-          else setSubmitted(true);
-        }}
-        className="space-y-6"
-      >
-        {step === 1 && (
-          <>
-            <div className="grid md:grid-cols-2 gap-5">
-              <div>
-                <label className="block text-sm font-semibold mb-2">Aparato o servicio solicitado</label>
-                <select value={product} onChange={(e) => setProduct(e.target.value)} className="input">
-                  {PRODUCTS.map((p) => (
-                    <option key={p.name} value={p.name}>
-                      {p.cat} · {p.name} (plazo est. {p.days})
-                    </option>
-                  ))}
-                  <option value="Otro / Diseño a medida">Otro / Diseño a medida</option>
-                </select>
-              </div>
+          <div className="grid sm:grid-cols-3 gap-4">
+            {(
+              [
+                ["santander", "Santander", "Laboratorio central · Península", LABS[0].phone],
+                ["bilbao", "Bilbao", "Recogida directa · TCD Santander - Bilbao", LABS[0].phone],
+                ["las-palmas", "Las Palmas", "Laboratorio Canarias", LABS[1].phone],
+              ] as const
+            ).map(([id, title, sub, tel]) => {
+              const active = pickupCity === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setPickupCity(id)}
+                  className={`text-left p-5 rounded-2xl border-2 transition-all ${active ? "border-amber bg-amber/10 shadow-sm" : "border-graphite/10 hover:border-graphite/30"}`}
+                >
+                  <p className="font-display text-xl font-semibold text-graphite">{title}</p>
+                  <p className="text-xs text-graphite/60 mt-1">{sub}</p>
+                  <p className="text-xs font-mono font-semibold text-graphite/80 mt-3">{tel}</p>
+                </button>
+              );
+            })}
+          </div>
 
-              {mode === "digital" && (
-                <div>
-                  <label className="block text-sm font-semibold mb-2">Formato de archivo exportado</label>
-                  <select value={format} onChange={(e) => setFormat(e.target.value)} className="input">
-                    <option>STL / PLY / OBJ (Escaneado intraoral)</option>
-                    <option>STL + DICOM / CBCT (MARPE o microimplantes)</option>
-                    <option>Envío directo vía Shining 3D / Dexis / Medit</option>
-                  </select>
-                </div>
-              )}
+          <div className="rounded-2xl bg-bone p-6 sm:p-8 space-y-5">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-titanium">2. Solicita tu mensajero para {pickupLabel}</p>
+              <p className="text-sm text-graphite/65 mt-1">
+                Elige cómo prefieres avisarnos para que pasemos a recoger los modelos por tu clínica:
+              </p>
             </div>
 
-            {mode === "digital" ? (
-              <div>
-                <label className="block text-sm font-semibold mb-2">Archivos clínicos (STL, PLY, OBJ, DICOM, fotografías)</label>
-                <label className="border-2 border-dashed border-graphite/15 hover:border-amber rounded-2xl p-10 flex flex-col items-center justify-center text-center cursor-pointer transition-colors bg-bone/50">
-                  <Upload className="w-8 h-8 text-amber mb-2" />
-                  <span className="font-medium text-sm">Arrastra tus archivos aquí o haz clic para seleccionarlos</span>
-                  <span className="text-xs text-graphite/60 mt-1.5 font-medium">{reqFilesHint}</span>
-                  <input type="file" multiple onChange={handleFileChange} className="hidden" />
-                </label>
-                {files.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {files.map((f, i) => (
-                      <span key={i} className="inline-flex items-center gap-1.5 text-xs bg-silver px-3 py-1.5 rounded-full">
-                        <File className="w-3.5 h-3.5" />{f}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="bg-bone rounded-2xl p-6 text-sm text-graphite/70">
-                <p className="font-semibold text-graphite mb-1">Recogida gratuita en pedidos superiores a 50 € (Península y Canarias)</p>
-                <p>Prepara los modelos de escayola o impresiones junto con la hoja de prescripción unificada y el registro de mordida. Nuestro mensajero pasará por tu clínica en la franja que nos indiques.</p>
+            <div className="grid sm:grid-cols-3 gap-3">
+              <a
+                href={`https://wa.me/${pickupLab.whatsapp}?text=${encodeURIComponent(`Hola ${pickupLabel}, necesito solicitar una recogida gratuita de modelos físicos en mi clínica.`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn bg-[#25D366] text-white justify-center text-sm hover:brightness-95"
+              >
+                <WhatsApp />WhatsApp directo
+              </a>
+              <a
+                href={`tel:${pickupLab.phone.replace(/\s/g, "")}`}
+                className="btn bg-graphite text-white justify-center text-sm hover:bg-graphite/90"
+              >
+                <Phone />Llamar ({pickupLab.phone})
+              </a>
+              <a
+                href={`mailto:${pickupLab.email}?subject=${encodeURIComponent(`Solicitud de recogida gratuita · ${pickupLabel}`)}&body=${encodeURIComponent(`Hola equipo de ${pickupLabel},\n\nSolicitamos recogida gratuita de modelos físicos en:\n- Clínica:\n- Dirección:\n- Horario de recogida:\n- Teléfono de contacto:\n`)}`}
+                className="btn bg-white text-graphite ring-1 ring-black/10 justify-center text-sm hover:bg-amber/20"
+              >
+                <MailIcon className="w-4 h-4" />Pedir por email
+              </a>
+            </div>
+
+            <div className="pt-4 border-t border-graphite/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-graphite/65">
+              <span>Destino email: <strong className="text-graphite">{pickupLab.email}</strong></span>
+              <a
+                href="/docs/prescripcion-tcd-ortodoncia.pdf"
+                download="Prescripcion_TCD_Ortodoncia.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-semibold text-graphite underline hover:text-amber"
+              >
+                <File className="w-3.5 h-3.5" />Descargar hoja de prescripción A4 (PDF)
+              </a>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Pasos Digitales (Nuevo orden: 1. Laboratorio -> 2. Datos clínica -> 3. Paciente, prescripción y archivos) */}
+          <div className="flex flex-wrap items-center gap-3 mb-8 text-xs font-semibold uppercase tracking-widest">
+            {[
+              [1, "1. Laboratorio destino"],
+              [2, "2. Datos de la clínica"],
+              [3, "3. Paciente, prescripción y archivos"],
+            ].map(([n, label]) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setStep(n as 1 | 2 | 3)}
+                className={`px-4 py-2 rounded-full transition-colors ${step === n ? "bg-amber text-graphite" : "bg-silver/60 text-graphite/50"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (step < 3) setStep((s) => (s + 1) as 1 | 2 | 3);
+              else setSubmitted(true);
+            }}
+            className="space-y-6"
+          >
+            {/* PASO 1: LABORATORIO DE DESTINO */}
+            {step === 1 && (
+              <div className="space-y-4">
+                <p className="text-sm text-graphite/60">Selecciona el laboratorio de destino para enrutar tu prescripción y archivos:</p>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  {LABS.map((l) => (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => setLab(l.id)}
+                      className={`text-left p-6 rounded-2xl border-2 transition-all ${lab === l.id ? "border-amber bg-amber/5" : "border-graphite/10 hover:border-graphite/30"}`}
+                    >
+                      <p className="text-xs uppercase tracking-widest text-titanium font-semibold">{l.role}</p>
+                      <p className="font-display text-2xl mt-1">TCD {l.city}</p>
+                      <p className="text-xs text-graphite/60 mt-2">{l.address}</p>
+                      <p className="text-xs font-mono font-medium text-graphite/75 mt-3">{l.email} · {l.phone}</p>
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
-            <div>
-              <label className="block text-sm font-semibold mb-2">Indicaciones clínicas / prescripción</label>
-              <textarea
-                rows={4}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Ej.: Expansión de 6 mm, bandas en 16 y 26, avance mandibular al 70 %..."
-                className="input"
-              />
-            </div>
-          </>
-        )}
+            {/* PASO 2: DATOS DE LA CLÍNICA */}
+            {step === 2 && (
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold mb-1.5">Nombre de la clínica *</label>
+                  <input required value={clinic} onChange={(e) => setClinic(e.target.value)} placeholder="Clínica Dental..." className="input" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-1.5">Doctor/a responsable *</label>
+                  <input required value={doctor} onChange={(e) => setDoctor(e.target.value)} placeholder="Dr. / Dra. ..." className="input" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-1.5">Teléfono de contacto para este caso *</label>
+                  <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+34 600 000 000" className="input" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-1.5">Correo electrónico *</label>
+                  <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="clinica@ejemplo.com" className="input" />
+                </div>
+              </div>
+            )}
 
-        {step === 2 && (
-          <div className="space-y-4">
-            <p className="text-sm text-graphite/60">Selecciona el servidor / laboratorio de destino para enrutar tu caso:</p>
-            <div className="grid sm:grid-cols-2 gap-4">
-              {LABS.map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => setLab(l.id)}
-                  className={`text-left p-6 rounded-2xl border-2 transition-all ${lab === l.id ? "border-amber bg-amber/5" : "border-graphite/10 hover:border-graphite/30"}`}
-                >
-                  <p className="text-xs uppercase tracking-widest text-titanium font-semibold">{l.role}</p>
-                  <p className="font-display text-2xl mt-1">TCD {l.city}</p>
-                  <p className="text-xs text-graphite/60 mt-2">{l.address}</p>
-                  <p className="text-xs font-medium mt-3">{l.phone}</p>
+            {/* PASO 3: DATOS DE PACIENTE, PRESCRIPCIÓN Y ARCHIVOS */}
+            {step === 3 && (
+              <div className="space-y-6">
+                <div className="grid sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold mb-1.5">Paciente o identificación *</label>
+                    <input required value={patient} onChange={(e) => setPatient(e.target.value)} placeholder="Nombre completo o código" className="input" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1.5">Fecha de entrega en clínica *</label>
+                    <input required type="date" value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} className="input" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1.5">Persona que rellena el documento *</label>
+                    <input required value={filledBy} onChange={(e) => setFilledBy(e.target.value)} placeholder="Nombre de quien crea el caso" className="input" />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold mb-2">Familia de prescripción</label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PRESCRIPTION_FAMILIES.map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setFamily(f)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${family === f ? "bg-graphite text-white" : "bg-bone text-graphite/70 hover:text-graphite"}`}
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold mb-1.5">Aparato o servicio solicitado</label>
+                    <select value={product} onChange={(e) => setProduct(e.target.value)} className="input">
+                      {PRODUCTS.map((p) => (
+                        <option key={p.name} value={p.name}>
+                          {p.cat} · {p.name} (plazo est. {p.days})
+                        </option>
+                      ))}
+                      <option value="Otro / Diseño a medida">Otro / Diseño a medida</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1.5">Formato de archivo exportado</label>
+                    <select value={format} onChange={(e) => setFormat(e.target.value)} className="input">
+                      <option>STL / PLY / OBJ (Escaneado intraoral)</option>
+                      <option>STL + DICOM / CBCT (MARPE o microimplantes)</option>
+                      <option>Envío directo vía 3Shape / Shining 3D / Dexis / Medit</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold mb-2">Archivos clínicos (STL, PLY, OBJ, DICOM, fotografías)</label>
+                  <label className="border-2 border-dashed border-graphite/15 hover:border-amber rounded-2xl p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-colors bg-bone/50">
+                    <Upload className="w-7 h-7 text-amber mb-2" />
+                    <span className="font-medium text-sm">Arrastra tus archivos aquí o haz clic para seleccionarlos</span>
+                    <span className="text-xs text-graphite/60 mt-1.5 font-medium">{reqFilesHint}</span>
+                    <input type="file" multiple onChange={handleFileChange} className="hidden" />
+                  </label>
+                  {files.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {files.map((f, i) => (
+                        <span key={i} className="inline-flex items-center gap-1.5 text-xs bg-silver px-3 py-1.5 rounded-full">
+                          <File className="w-3.5 h-3.5" />{f}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold mb-1.5">Observaciones / anotaciones adicionales</label>
+                  <textarea
+                    rows={3}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Ej.: Expansión de 6 mm, bandas en 16 y 26, avance mandibular al 70 %..."
+                    className="input"
+                  />
+                </div>
+
+                <label className="flex items-start gap-2.5 text-xs text-graphite/75 cursor-pointer pt-1">
+                  <input required type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5" />
+                  <span>
+                    <strong>Confirmación y firma de prescripción:</strong> Certifico como facultativo/clínica responsable que los datos y archivos enviados corresponden a una prescripción médica oficial y acepto las condiciones y Política de Privacidad de <strong>{selectedLab.legalEntity}</strong> (TCD {selectedLab.city}).
+                  </span>
+                </label>
+              </div>
+            )}
+
+            <div className="pt-4 flex items-center justify-between gap-4 border-t border-graphite/10">
+              {step > 1 ? (
+                <button type="button" onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)} className="btn btn-ghost">
+                  Atrás
                 </button>
-              ))}
+              ) : <span />}
+              <button type="submit" className="btn btn-primary">
+                {step < 3 ? "Continuar" : "Enviar caso al laboratorio"}
+                <Arrow />
+              </button>
             </div>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-semibold mb-1.5">Nombre de la clínica *</label>
-              <input required value={clinic} onChange={(e) => setClinic(e.target.value)} placeholder="Clínica Dental..." className="input" />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold mb-1.5">Doctor/a de referencia *</label>
-              <input required value={doctor} onChange={(e) => setDoctor(e.target.value)} placeholder="Dr. / Dra. ..." className="input" />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold mb-1.5">Teléfono directo *</label>
-              <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+34 600 000 000" className="input" />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold mb-1.5">Correo electrónico *</label>
-              <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="clinica@ejemplo.com" className="input" />
-            </div>
-            <div className="sm:col-span-2 pt-2 space-y-3">
-              <label className="flex items-start gap-2.5 text-xs text-graphite/75 cursor-pointer">
-                <input required type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5" />
-                <span>
-                  <strong>Confirmación y firma de prescripción:</strong> Certifico como facultativo/clínica responsable que los datos y archivos enviados corresponden a una prescripción médica oficial y acepto la Política de Privacidad de SIKKER SVAR S.L. (TCD Ortodoncia).
-                </span>
-              </label>
-            </div>
-          </div>
-        )}
-
-        <div className="pt-4 flex items-center justify-between gap-4 border-t border-graphite/10">
-          {step > 1 ? (
-            <button type="button" onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)} className="btn btn-ghost">
-              Atrás
-            </button>
-          ) : <span />}
-          <button type="submit" className="btn btn-primary">
-            {step < 3 ? "Continuar" : mode === "digital" ? "Enviar caso al laboratorio" : "Solicitar recogida"}
-            <Arrow />
-          </button>
-        </div>
-      </form>
+          </form>
+        </>
+      )}
     </div>
   );
 }
@@ -258,12 +422,14 @@ export default function EnviarCasoPage() {
   return (
     <section className="bg-bone py-16 lg:py-24">
       <div className="max-w-5xl mx-auto px-6">
-        <div className="max-w-2xl mb-10">
-          <p className="tag text-titanium">Prescripción digital y recogidas</p>
-          <h1 className="font-display text-4xl lg:text-5xl mt-3 leading-[1.05]">Enviar un caso a TCD</h1>
-          <p className="text-graphite/60 mt-3">Envía tu escaneado intraoral en formato abierto o solicita la recogida gratuita de modelos físicos en tu clínica.</p>
+        <div className="mb-10">
+          <p className="tag text-titanium">Prescripción y envío de casos</p>
+          <h1 className="font-display text-4xl lg:text-5xl mt-3 leading-[1.05]">Enviar caso a TCD Ortodoncia</h1>
+          <p className="text-graphite/60 mt-3 max-w-2xl">
+            Elige envío digital (STL / DICOM) o recogida física gratuita de modelos en Península y Canarias.
+          </p>
         </div>
-        <Suspense fallback={<div className="bg-white rounded-[28px] p-12 text-center">Cargando asistente…</div>}>
+        <Suspense fallback={<div className="bg-white rounded-[28px] p-12 text-center">Cargando formulario…</div>}>
           <WizardContent />
         </Suspense>
       </div>

@@ -7,12 +7,13 @@ import {
   BackofficePost, PostKind, PostStatus, AutoNews, PendingClinic, LabCase,
   BACKOFFICE_STORAGE_KEY, INITIAL_POSTS, INITIAL_RSS, INITIAL_CASES, INITIAL_CLINICS, CHANGELOG_ENTRIES, toSlug,
 } from "@/lib/backoffice";
+import { TCD_TARIFAS, TARIFAS_IPC_KEY, applyPriceDelta } from "@/lib/tarifas";
 import {
   Grad, Spark, Plus, Lock, Check, Arrow, File, Upload, Shield, User, Cube,
   ListIcon, EditIcon, TrashIcon, EyeIcon, RssIcon, MailIcon, Search, Clock,
 } from "@/components/Icons";
 
-type Section = "overview" | "courses" | "news" | "cases" | "clinics" | "changelog";
+type Section = "overview" | "courses" | "news" | "cases" | "clinics" | "tarifas" | "changelog";
 type CourseTab = "list" | "editor";
 type NewsTab = "list" | "editor" | "rss";
 
@@ -62,6 +63,8 @@ export default function AdminPage() {
   const [cases, setCases] = useState<LabCase[]>(INITIAL_CASES);
   const [clinics, setClinics] = useState<PendingClinic[]>(INITIAL_CLINICS);
   const [notifyOnApprove, setNotifyOnApprove] = useState(true);
+  const [ipcPct, setIpcPct] = useState<number>(0);
+  const [ipcInput, setIpcInput] = useState<string>("0");
   const [toast, setToast] = useState<string | null>(null);
 
   // Editor state
@@ -81,6 +84,14 @@ export default function AdminPage() {
     try {
       const saved = localStorage.getItem(BACKOFFICE_STORAGE_KEY);
       if (saved) setPosts(JSON.parse(saved));
+      const savedIpc = localStorage.getItem(TARIFAS_IPC_KEY);
+      if (savedIpc) {
+        const parsed = parseFloat(savedIpc);
+        if (!Number.isNaN(parsed)) {
+          setIpcPct(parsed);
+          setIpcInput(String(parsed));
+        }
+      }
       const sess = sessionStorage.getItem(SESSION_KEY);
       if (sess) {
         const found = ADMIN_USERS.find((u) => u.email === sess);
@@ -654,6 +665,7 @@ export default function AdminPage() {
             { id: "news", label: "Noticias", icon: <Spark className="w-4 h-4" />, badge: rssQueue.length },
             { id: "cases", label: "Casos y Archivos STL", icon: <Cube className="w-4 h-4" />, badge: cases.length },
             { id: "clinics", label: "Aprobar clínicas", icon: <User className="w-4 h-4" />, badge: pendingClinicsCount },
+            { id: "tarifas", label: "Tarifas (% IPC)", icon: <ListIcon className="w-4 h-4" /> },
             { id: "changelog", label: "Registro de cambios", icon: <Clock className="w-4 h-4" />, badge: CHANGELOG_ENTRIES.length },
           ].map((item) => {
             const active = section === item.id;
@@ -693,6 +705,7 @@ export default function AdminPage() {
             {section === "news" && "Noticias y Actualidad RSS"}
             {section === "cases" && "Casos recibidos, archivos STL/DICOM y recogidas"}
             {section === "clinics" && "Aprobar clínicas nuevas y acceso a tarifas"}
+            {section === "tarifas" && "Gestión masiva de tarifas (% IPC)"}
             {section === "changelog" && "Registro de cambios y actualizaciones"}
           </h1>
           <div className="flex items-center gap-3 text-sm">
@@ -971,6 +984,101 @@ export default function AdminPage() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          )}
+
+          {/* 5B. TARIFAS (% IPC MASIVO) */}
+          {section === "tarifas" && (
+            <div className="max-w-4xl space-y-6">
+              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-display text-xl font-semibold">Actualización masiva de precios (IPC)</h2>
+                    <p className="text-sm text-slate-500 mt-1">
+                      Aplica un porcentaje de subida o bajada de golpe sobre las 521 referencias del tarifario privado de clínicas.
+                    </p>
+                  </div>
+                  <span className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 ${ipcPct === 0 ? "bg-slate-100 text-slate-600" : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"}`}>
+                    Ajuste activo: {ipcPct > 0 ? `+${ipcPct}%` : `${ipcPct}%`}
+                  </span>
+                </div>
+
+                <div className="grid sm:grid-cols-[1fr_auto_auto] gap-3 items-end">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">Porcentaje de variación (%)</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      value={ipcInput}
+                      onChange={(e) => setIpcInput(e.target.value)}
+                      placeholder="Ej. 3.5"
+                      className="input !py-2.5 text-sm"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const val = parseFloat(ipcInput.replace(",", "."));
+                      if (Number.isNaN(val)) return;
+                      setIpcPct(val);
+                      try { localStorage.setItem(TARIFAS_IPC_KEY, String(val)); } catch {}
+                      showToast(`Tarifas actualizadas en bloque (${val > 0 ? `+${val}%` : `${val}%`}).`);
+                    }}
+                    className="btn btn-primary !py-2.5 !px-5 text-sm"
+                  >
+                    Aplicar a las 521 referencias
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIpcPct(0);
+                      setIpcInput("0");
+                      try { localStorage.setItem(TARIFAS_IPC_KEY, "0"); } catch {}
+                      showToast("Tarifas restablecidas a precios base (0%).");
+                    }}
+                    className="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+                  >
+                    Restablecer 0%
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-slate-400 mr-1">Accesos rápidos:</span>
+                  {[2, 3, 3.5, 5].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setIpcInput(String(preset))}
+                      className="px-3 py-1 rounded-lg bg-slate-50 hover:bg-amber/20 border border-slate-200 text-xs font-semibold text-slate-700"
+                    >
+                      +{preset}% IPC
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                <div className="px-6 py-4 bg-slate-50 border-b border-slate-200/70 flex items-center justify-between">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Vista previa en vivo (muestra)</h3>
+                  <Link href="/catalogo#tarifas" target="_blank" className="text-xs font-semibold text-amber hover:underline">
+                    Ver tarifario completo ↗
+                  </Link>
+                </div>
+                <div className="divide-y divide-slate-100">
+                  {TCD_TARIFAS[0].groups[0].items.slice(0, 6).map((item) => {
+                    const previewPct = parseFloat(ipcInput.replace(",", ".")) || 0;
+                    return (
+                      <div key={item.name} className="px-6 py-3 flex items-center justify-between gap-4 text-sm">
+                        <span className="text-slate-700">{item.name}</span>
+                        <div className="flex items-center gap-4 font-mono text-xs sm:text-sm shrink-0">
+                          <span className="text-slate-400 line-through">{item.price} €</span>
+                          <span className="font-bold text-graphite">{applyPriceDelta(item.price, previewPct)} €</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}

@@ -1,6 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
-import { SCANNERS, PLATFORMS } from "@/lib/data";
+import { SCANNERS } from "@/lib/data";
 import { Cube, Upload, Clock, Truck, Arrow, Check } from "@/components/Icons";
 
 export default function FlujoDigitalPage() {
@@ -27,8 +26,8 @@ export default function FlujoDigitalPage() {
             {[
               { icon: <Cube />, t: "1. Escaneado o CBCT", d: "Exporta STL, PLY, OBJ o añade el DICOM (TAC) cuando el caso incluya microimplantes." },
               { icon: <Upload />, t: "2. Prescripción digital", d: "Sube tus archivos desde nuestro asistente o mediante la conexión directa de tu escáner." },
-              { icon: <Clock />, t: "3. Diseño CAD y validación", d: "Alineamos modelos, posicionamos brackets o micros y validamos contigo el setup 3D." },
-              { icon: <Truck />, t: "4. Impresión 3D y envío", d: "Fabricamos cubetas, férulas quirúrgicas, MARPE o alineadores y los enviamos protegidos." },
+              { icon: <Clock />, t: "3. Diseño CAD y validación", d: "Alineamos modelos y CBCT, posicionamos brackets o micros y validamos contigo la planificación o el setup 3D." },
+              { icon: <Truck />, t: "4. Impresión 3D y envío", d: "Fabricamos cubetas de cementado indirecto, férulas oclusales, quirúrgicas, MARPE o alineadores y los enviamos protegidos." },
             ].map((s) => (
               <div key={s.t} className="bg-white rounded-3xl p-7 ring-1 ring-black/5">
                 <span className="w-11 h-11 rounded-2xl bg-graphite text-amber grid place-items-center">{s.icon}</span>
@@ -65,47 +64,6 @@ export default function FlujoDigitalPage() {
               <Link href="/acceso" className="px-4 py-2.5 rounded-2xl bg-amber font-display text-base text-graphite hover:bg-sun transition-colors">
                 Enviar vía Plataforma TCD →
               </Link>
-            </div>
-          </div>
-
-          <div className="grid lg:grid-cols-2 gap-6">
-            <div className="bg-white rounded-3xl p-6 ring-1 ring-black/5 space-y-4">
-              <div className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-graphite">
-                <Image
-                  src="/assets/tcd/marpe-sinterizado-microtornillos.jpg"
-                  alt="MARPE sinterizado sobre microtornillos en modelo impreso 3D TCD Ortodoncia"
-                  fill
-                  sizes="(min-width:1024px) 45vw, 100vw"
-                  className="object-cover"
-                />
-              </div>
-              <div>
-                <p className="tag text-titanium">Diseño CAD + Sinterizado</p>
-                <h3 className="font-display text-2xl mt-1">MARPE sobre microtornillos</h3>
-                <p className="text-graphite/60 text-sm mt-1.5">
-                  Alineación de escaneado intraoral y CBCT para diseño digital y fabricación sinterizada de alta precisión.
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-3xl p-6 ring-1 ring-black/5 space-y-4">
-              <div className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-black flex items-center justify-center">
-                <video
-                  src="/assets/tcd/ferula-memoria-elastica-tcd.mp4"
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              <div>
-                <p className="tag text-titanium">Impresión 3D avanzada</p>
-                <h3 className="font-display text-2xl mt-1">Resina con memoria elástica</h3>
-                <p className="text-graphite/60 text-sm mt-1.5">
-                  Férulas y dispositivos con recuperación elástica en temperatura oral, entregados en estuche TCD.
-                </p>
-              </div>
             </div>
           </div>
         </div>

@@ -3,16 +3,17 @@
 export const LABS = [
   {
     id: "santander",
-    city: "Santander",
-    role: "Laboratorio central",
+    city: "Santander - Bilbao",
+    role: "Laboratorio central · Península y Europa",
     address: "Avenida Pedro San Martín 16, local · 39007 Santander, Cantabria",
     phone: "+34 942 23 12 36",
     mobile: "+34 652 48 14 63",
     whatsapp: "34652481463",
-    email: "administracion@tcdortodoncia.com",
+    email: "cad@tcdortodoncia.com",
+    legalEntity: "SIKKER SVAR S.L.",
     hours: [["Lunes a jueves", "8:00 – 19:30"], ["Viernes", "8:00 – 14:00"]],
     map: "https://www.google.com/maps?q=Avenida+Pedro+San+Martin+16+Santander&output=embed",
-    image: "/assets/tcd/laboratorio-tcd.jpg",
+    image: "/assets/tcd/lab-santander-equipo.jpg",
   },
   {
     id: "las-palmas",
@@ -22,10 +23,11 @@ export const LABS = [
     phone: "+34 928 27 26 86",
     mobile: "+34 650 64 16 14",
     whatsapp: "34650641614",
-    email: "administracionlaspalmas@tcdortodoncia.com",
+    email: "cadcam@tcdortodoncia.com",
+    legalEntity: "TCD Ortodoncia Las Palmas",
     hours: [["Lunes a viernes", "8:00 – 20:00"]],
     map: "https://www.google.com/maps?q=Calle+Costa+Rica+3+Las+Palmas+de+Gran+Canaria&output=embed",
-    image: "/assets/tcd/TCD-Las-Palmas-001.jpeg",
+    image: "/assets/tcd/las-palmas-formacion-cad.jpg",
   },
 ] as const;
 
@@ -35,6 +37,7 @@ export type Solution = {
   short: string;
   claim: string;
   image: string;
+  video?: string;
   intro: string;
   bullets: string[];
   specs: [string, string][];
@@ -43,68 +46,37 @@ export type Solution = {
 
 export const SOLUTIONS: Solution[] = [
   {
-    slug: "aparatologia",
-    name: "Aparatología de ortodoncia",
-    short: "Fija y removible",
-    claim: "Más de 100 aparatos fabricados a mano por técnicos especialistas, con 35 años de oficio.",
-    image: "/assets/tcd/45734218_573482586420048_8428801841554259968_o.jpg",
-    intro:
-      "Retención, anclaje, expansión, mantenedores de espacio y aparatología funcional. Fabricación tradicional o con flujo totalmente digital a partir de tu escaneado intraoral.",
-    bullets: [
-      "Arcos linguales, Nance, Goshgarian, Quad-Helix y disyuntores",
-      "Retenedores fijos y removibles, placas activas y funcionales",
-      "Mantenedores de espacio pediátricos (bandas, EZ Bond, Rick-a-Nator)",
-      "Protección y estuche de cada aparato sin coste adicional",
-    ],
-    specs: [["Plazo de producción", "Desde 8 h"], ["Entrada", "STL, modelo físico o impresión"], ["Portes", "Gratis desde 50 €"]],
-  },
-  {
     slug: "digital-3d",
-    name: "Ortodoncia digital 3D y alineadores",
-    short: "Perfect Aligner",
-    claim: "Setups digitales, impresión 3D y alineadores con Perfect Aligner como marca aliada.",
+    name: "Nuevos Alineadores impresos 4D con memoria de forma",
+    short: "4D SMA · Shape Memory Aligner",
+    claim: "Recuperan su estructura molecular con la temperatura de la boca para un movimiento más suave y controlado.",
     image: "/assets/tcd/IBT-02.jpg",
+    video: "/assets/tcd/ferula-memoria-elastica-tcd.mp4",
     intro:
-      "Recibimos tus modelos desde cualquier escáner intraoral. Planificamos el tratamiento en la plataforma digital más avanzada y fabricamos con impresión 3D de alta precisión.",
+      "Recuperan su estructura molecular con la temperatura de la boca, producen un movimiento más suave y controlado con una amplitud mucho mayor que la de los alineadores tradicionales. En TCD Ortodoncia disponemos de esta avanzada tecnología y la experiencia para fabricar tus alineadores 4D SMA (Shape Memory Aligner).",
     bullets: [
-      "Compatibles con 3Shape, iTero, Medit, Carestream, Planmeca, Dentsply Sirona y Shining 3D",
-      "Setup digital y planificación revisada por técnicos especialistas",
-      "Alineadores Perfect Aligner con seguimiento online",
-      "Soporte remoto: revisa tu caso conectado a nuestro centro digital",
+      "Recuperación molecular activa con la temperatura oral",
+      "Movimiento dental más suave, constante y controlado",
+      "Mayor amplitud de movimiento que los alineadores tradicionales",
+      "Fabricación directa 4D SMA (Shape Memory Aligner) y soporte 3Shape",
     ],
-    specs: [["Archivos", "STL · PLY · OBJ · DICOM"], ["Software", "3Shape Ortho System"], ["Marca aliada", "Perfect Aligner"]],
+    specs: [["Tecnología", "4D SMA"], ["Archivos", "STL · PLY · OBJ"], ["Plataforma", "Perfect Aligner"]],
   },
   {
     slug: "apnea",
-    name: "Apnea y ronquido",
-    short: "D.A.M.A. TCD® patentado",
-    claim: "Desde 1997 fabricando dispositivos de avance mandibular. Con patente propia.",
-    image: "/assets/tcd/IMG_9362-scaled.jpg",
+    name: "Apnea y ronquido · D.A.M.A.-2 ®",
+    short: "D.A.M.A.-2 ® de TCD",
+    claim: "Más de 30 años de experiencia en dispositivos de apnea. Fabricado en nylon médico, regulable sin bielas ni tornillos.",
+    image: "/assets/tcd/dama-2-tcd.jpg",
     intro:
-      "El SAHS afecta a alrededor del 4 % de los adultos. Cada prescripción necesita un dispositivo diferente: diseñamos y fabricamos aparatos intraorales de avance mandibular, incluido nuestro D.A.M.A. TCD® patentado y el nuevo DDBG en nylon con diseño 100 % digital.",
+      "Nuevo dispositivo DAMA-2 ® de TCD: con más de 30 años de experiencia en la fabricación de dispositivos de apnea hemos diseñado este nuevo dispositivo que reúne las ventajas más interesantes conocidas hasta el momento. Fabricado en nylon médico, permite bostezar, abrir y cerrar la boca completamente sin que se disloque, es regulable sin necesidad de bielas ni tornillos, con diseño fino, resistente y extremadamente cómodo.",
     bullets: [
-      "D.A.M.A. TCD® — Dispositivo de Avance Mandibular patentado",
-      "DDBG en nylon resistente y suave, regulable en protrusión",
-      "Diseño digital desde escaneado intraoral con registro de avance",
-      "Protocolo de colocación y ajuste para la clínica",
+      "Fabricado en nylon médico biocompatible, fino y resistente",
+      "Permite bostezar, abrir y cerrar la boca completamente sin dislocarse",
+      "Regulable en avance sin necesidad de bielas ni tornillos",
+      "Extremadamente cómodo y diseñado 100 % digitalmente",
     ],
-    specs: [["Experiencia", "Desde 1997"], ["Material DDBG", "Nylon (PA12)"], ["Ajuste", "Protrusión regulable"]],
-  },
-  {
-    slug: "cementado-indirecto",
-    name: "Cementado indirecto y directo 3D",
-    short: "Setup + cubetas 3D",
-    claim: "Posicionamiento digital exacto de cada bracket, transferido a boca con cubetas impresas.",
-    image: "/assets/tcd/IBT-02.jpg",
-    intro:
-      "Cementado indirecto y directo de cualquier bracket del mercado. Posicionamiento digital 3D, diseño de cubetas e impresión de alta precisión con guías de inserción para cementado rápido en clínica.",
-    bullets: [
-      "Posicionamiento de brackets y diseño 3D de cubetas",
-      "Cubeta exclusiva para 3M APC Flash-Free con guías de inserción",
-      "Setups digitales y planificación revisada en 3Shape",
-      "Puedes contratar solo la parte del proceso que necesites",
-    ],
-    specs: [["Brackets", "Cualquier marca"], ["Software", "3Shape Ortho System"], ["Entrada", "Escáner intraoral"]],
+    specs: [["Experiencia", "+30 años en apnea"], ["Material", "Nylon médico"], ["Regulación", "Sin bielas ni tornillos"]],
   },
   {
     slug: "marpe-microimplantes",
@@ -121,6 +93,71 @@ export const SOLUTIONS: Solution[] = [
       "Distal-mesialjet, T-Bow y diseños a medida",
     ],
     specs: [["Entrada", "STL + DICOM + fotos"], ["Tornillo", "El que prefieras"], ["Diseño", "Técnicos especializados"]],
+  },
+  {
+    slug: "ferulas-nylon",
+    name: "Férulas Oclusales NYLON",
+    short: "Nylon médico · Sin retoques",
+    claim: "Ajuste perfecto, la fricción justa y resistencia externa de nylon médico sin retoques posteriores.",
+    image: "/assets/tcd/IMG_9362-scaled.jpg",
+    video: "/assets/tcd/ferula-memoria-elastica-tcd.mp4",
+    intro:
+      "Ajuste perfecto, la fricción justa y resistencia externa de nylon médico: encuentra todos los puntos de contacto nada más colocar la férula, sin retoques ni ajustes posteriores, simplemente calidad y trabajo bien hecho.",
+    bullets: [
+      "Ajuste perfecto con la fricción justa desde el primer momento",
+      "Alta resistencia externa en nylon médico biocompatible",
+      "Encuentra todos los puntos de contacto al colocarla sin retoques",
+      "Diseño y fabricación 100 % digital desde tu escaneado STL",
+    ],
+    specs: [["Material", "Nylon médico"], ["Ajuste clínico", "Sin retoques"], ["Entrada", "Escaneado STL"]],
+  },
+  {
+    slug: "retenedor-digital",
+    name: "Nuevo retenedor diseño digital totalmente a medida",
+    short: "Full digital · Entrega 2×1",
+    claim: "Adhesión directa en 3 minutos, diseño liso e higiénico con alivio interproximal y entrega 2 × 1.",
+    image: "/assets/tcd/45734218_573482586420048_8428801841554259968_o.jpg",
+    intro:
+      "Adhesión directa en 3 minutos, diseño liso e higiénico, ajuste perfecto, alivio interproximal, full digital, estético y resistente: escanea y recibe, además te entregamos 2 × 1.",
+    bullets: [
+      "Adhesión directa en clínica en solo 3 minutos",
+      "Diseño liso, higiénico y con alivio interproximal",
+      "Flujo 100 % digital: estético, preciso y resistente",
+      "Escanea y recibe con entrega especial 2 × 1",
+    ],
+    specs: [["Colocación", "3 minutos"], ["Flujo", "Full digital STL"], ["Ventaja", "Entrega 2 × 1"]],
+  },
+  {
+    slug: "cementado-indirecto",
+    name: "Cementado indirecto y directo 3D",
+    short: "Setup + cubetas 3D",
+    claim: "Posicionamiento digital exacto de cada bracket, transferido a boca con cubetas impresas.",
+    image: "/assets/tcd/IBT-02.jpg",
+    intro:
+      "Cementado indirecto y directo de cualquier bracket del mercado. Posicionamiento digital 3D, diseño de cubetas e impresión de alta precisión con guías de inserción para cementado rápido en clínica.",
+    bullets: [
+      "Posicionamiento de brackets y diseño 3D de cubetas",
+      "Cubeta exclusiva para 3M APC Flash-Free con guías de inserción",
+      "Setups digitales y planificación revisada en 3Shape",
+      "Puedes contratar solo la parte del proceso que necesites",
+    ],
+    specs: [["Brackets", "Cualquier marca"], ["Software", "3Shape Ortho System"], ["Entrada", "Escaneado intraoral"]],
+  },
+  {
+    slug: "aparatologia",
+    name: "Aparatología de ortodoncia",
+    short: "Fija y removible",
+    claim: "Más de 100 aparatos fabricados a mano por técnicos especialistas, con 35 años de oficio.",
+    image: "/assets/tcd/45734218_573482586420048_8428801841554259968_o.jpg",
+    intro:
+      "Retención, anclaje, expansión, mantenedores de espacio y aparatología funcional. Fabricación tradicional o con flujo totalmente digital a partir de tu escaneado intraoral.",
+    bullets: [
+      "Arcos linguales, Nance, Goshgarian, Quad-Helix y disyuntores",
+      "Retenedores fijos y removibles, placas activas y funcionales",
+      "Mantenedores de espacio pediátricos (bandas, EZ Bond, Rick-a-Nator)",
+      "Protección y estuche de cada aparato sin coste adicional",
+    ],
+    specs: [["Plazo de producción", "Desde 8 h"], ["Entrada", "STL, modelo físico o impresión"], ["Portes", "Gratis desde 50 €"]],
   },
 ];
 
@@ -165,7 +202,7 @@ export const PRODUCTS: { name: string; cat: (typeof CATEGORIES)[number]; file: s
   { name: "Modelos impresos en 3D", cat: "Digital", file: "STL", days: "24 h" },
 ];
 
-export const SCANNERS = ["Shining 3D", "Dexis", "Medit", "3Shape", "iTero", "Carestream", "Planmeca", "Dentsply Sirona", "Straumann", "Modjaw", "Dental Wings", "3M"];
+export const SCANNERS = ["3Shape", "Shining 3D", "Dexis", "Medit", "iTero", "Carestream", "Planmeca", "Dentsply Sirona", "Straumann", "Modjaw", "Dental Wings", "3M"];
 
 export const STATS = [
   { value: 35, suffix: "+", label: "años fabricando ortodoncia" },
@@ -190,6 +227,6 @@ export const TESTIMONIALS = [
 ];
 
 export const PLATFORMS = {
-  general: "http://tcdortodoncia-archivos.synology.me/login.php",
-  perfectAligner: "https://perfectaligner.com",
+  general: "https://tcdortodoncia-archivos.synology.me:9991/tcd/login",
+  perfectAligner: "https://3dchecker.perfectaligner.com/login",
 };

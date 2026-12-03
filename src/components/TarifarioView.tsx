@@ -1,7 +1,7 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { TCD_TARIFAS } from "@/lib/tarifas";
+import { TCD_TARIFAS, TARIFAS_IPC_KEY, applyPriceDelta } from "@/lib/tarifas";
 import { Search, Upload } from "@/components/Icons";
 
 /**
@@ -13,6 +13,17 @@ export default function TarifarioView() {
   const [selectedSub, setSelectedSub] = useState<string>("Todas");
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [ipcPct, setIpcPct] = useState<number>(0);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(TARIFAS_IPC_KEY);
+      if (saved) {
+        const parsed = parseFloat(saved);
+        if (!Number.isNaN(parsed)) setIpcPct(parsed);
+      }
+    } catch {}
+  }, []);
 
   const totalCount = useMemo(
     () => TCD_TARIFAS.reduce((sum, c) => sum + c.groups.reduce((s, g) => s + g.items.length, 0), 0),
@@ -60,7 +71,14 @@ export default function TarifarioView() {
     <div id="tarifas" className="bg-white text-graphite rounded-[28px] p-6 sm:p-8 ring-1 ring-black/5 space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-graphite/10">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber">Tarifario oficial para clínicas</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber">Tarifario oficial para clínicas</p>
+            {ipcPct !== 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold ring-1 ring-emerald-200">
+                Ajuste IPC {ipcPct > 0 ? `+${ipcPct}%` : `${ipcPct}%`}
+              </span>
+            )}
+          </div>
           <h2 className="font-display text-2xl sm:text-3xl mt-1">
             Catálogo completo ({visibleCount} {visibleCount === 1 ? "referencia" : "referencias"})
           </h2>
@@ -194,7 +212,7 @@ export default function TarifarioView() {
                             >
                               <span className="text-sm text-graphite/85">{it.name}</span>
                               <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                                <span className="font-mono font-bold text-sm text-graphite">{it.price} €</span>
+                                <span className="font-mono font-bold text-sm text-graphite">{applyPriceDelta(it.price, ipcPct)} €</span>
                                 <Link
                                   href={`/enviar-caso?aparato=${encodeURIComponent(it.name)}`}
                                   className="inline-flex items-center gap-1 text-xs font-semibold text-graphite bg-amber/20 hover:bg-amber px-2.5 py-1 rounded-full transition-colors"

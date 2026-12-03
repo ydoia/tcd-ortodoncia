@@ -130,6 +130,32 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "v2.0",
+    version: "v2.0",
+    date: "03 Dic 2026",
+    title: "Actualización Integral del Documento de Mejoras TCD (Soluciones, IPC, Flujo y Portal)",
+    tag: "Arquitectura",
+    summary: "Aplicación completa de los cambios de contenido, fotos, ajuste masivo de tarifas (% IPC), nuevo orden de prescripción y recogida física simplificada.",
+    details: [
+      {
+        area: "Soluciones y Laboratorios",
+        items: [
+          "Nuevas fichas oficiales: Alineadores 4D SMA, D.A.M.A.-2 ® (con foto real), Férulas Oclusales NYLON (con vídeo) y Nuevo retenedor digital (2×1).",
+          "Actualizadas las fotografías de TCD Santander - Bilbao y TCD Las Palmas (proyección CAD) y 3Shape en primera posición en Flujo Digital.",
+          "Ajustados textos exactos de diseño CAD/CBCT e impresión 3D en /flujo-digital.",
+        ],
+      },
+      {
+        area: "Tarifas (% IPC), /acceso y /enviar-caso",
+        items: [
+          "Nueva herramienta en /admin (Tarifas % IPC) para actualizar en bloque las 521 referencias del tarifario privado.",
+          "Portal /acceso simplificado: botón único 'Enviar caso ahora', Perfect Aligner a 3dchecker.perfectaligner.com/login y acceso unificado.",
+          "Nuevo orden en /enviar-caso (1. Laboratorio Santander-Bilbao / Las Palmas → 2. Datos clínica con autorrelleno → 3. Paciente, prescripción y archivos) y recogida física simplificada (WhatsApp, teléfono o email a cad@ / cadcam@ + hoja A4 PDF).",
+        ],
+      },
+    ],
+  },
+  {
     id: "v1.9",
     version: "v1.9",
     date: "01 Dic 2026",
