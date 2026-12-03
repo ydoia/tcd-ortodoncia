@@ -159,15 +159,15 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     id: "v2.0",
     version: "v2.0",
     date: "02 Dic 2026",
-    title: "Auditoría Interna de Plataforma NAS, Prescripciones Reales y Revisión DNS",
+    title: "Análisis de Plataforma Actual y Estructuración de Prescripciones Reales",
     tag: "Backoffice",
-    summary: "Análisis técnico de la plataforma actual en Synology (5.400 casos y 13 familias de prescripción) y verificación de registros DNS/correo para el cambio a CDMON.",
+    summary: "Auditoría de la plataforma de prescripciones (13 familias clínicas, estados de pedido y subida de archivos STL/DICOM) para replicar el flujo en la nueva web.",
     details: [
       {
         area: "Mapeo de plataforma y prescripciones",
         items: [
           "Extraídas y estructuradas las 13 familias reales de prescripción clínica, estados de caso y flujo de direcciones/archivos STL-DICOM.",
-          "Validada la arquitectura de DNS y registros de correo (MX, SPF, DKIM y DMARC) junto con Sígarus para migrar sin cortes.",
+          "Preparación de la estructura interna para el ajuste masivo de precios (% IPC) y el nuevo orden del asistente de envío de casos.",
         ],
       },
     ],
