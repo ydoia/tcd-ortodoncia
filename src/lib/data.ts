@@ -27,7 +27,7 @@ export const LABS = [
     legalEntity: "TCD Ortodoncia Las Palmas",
     hours: [["Lunes a viernes", "8:00 – 20:00"]],
     map: "https://www.google.com/maps?q=Calle+Costa+Rica+3+Las+Palmas+de+Gran+Canaria&output=embed",
-    image: "/assets/tcd/las-palmas-formacion-cad.jpg",
+    image: "/assets/tcd/lab-las-palmas-grupo.jpg",
   },
 ] as const;
 
