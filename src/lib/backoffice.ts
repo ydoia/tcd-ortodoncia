@@ -130,8 +130,8 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
-    id: "v2.0",
-    version: "v2.0",
+    id: "v2.1",
+    version: "v2.1",
     date: "03 Dic 2026",
     title: "Actualización Integral del Documento de Mejoras TCD (Soluciones, IPC, Flujo y Portal)",
     tag: "Arquitectura",
@@ -151,6 +151,23 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "Nueva herramienta en /admin (Tarifas % IPC) para actualizar en bloque las 521 referencias del tarifario privado.",
           "Portal /acceso simplificado: botón único 'Enviar caso ahora', Perfect Aligner a 3dchecker.perfectaligner.com/login y acceso unificado.",
           "Nuevo orden en /enviar-caso (1. Laboratorio Santander-Bilbao / Las Palmas → 2. Datos clínica con autorrelleno → 3. Paciente, prescripción y archivos) y recogida física simplificada (WhatsApp, teléfono o email a cad@ / cadcam@ + hoja A4 PDF).",
+        ],
+      },
+    ],
+  },
+  {
+    id: "v2.0",
+    version: "v2.0",
+    date: "02 Dic 2026",
+    title: "Auditoría Interna de Plataforma NAS, Prescripciones Reales y Revisión DNS",
+    tag: "Backoffice",
+    summary: "Análisis técnico de la plataforma actual en Synology (5.400 casos y 13 familias de prescripción) y verificación de registros DNS/correo para el cambio a CDMON.",
+    details: [
+      {
+        area: "Mapeo de plataforma y prescripciones",
+        items: [
+          "Extraídas y estructuradas las 13 familias reales de prescripción clínica, estados de caso y flujo de direcciones/archivos STL-DICOM.",
+          "Validada la arquitectura de DNS y registros de correo (MX, SPF, DKIM y DMARC) junto con Sígarus para migrar sin cortes.",
         ],
       },
     ],

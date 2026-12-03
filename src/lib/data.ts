@@ -116,7 +116,7 @@ export const SOLUTIONS: Solution[] = [
     name: "Nuevo retenedor diseño digital totalmente a medida",
     short: "Full digital · Entrega 2×1",
     claim: "Adhesión directa en 3 minutos, diseño liso e higiénico con alivio interproximal y entrega 2 × 1.",
-    image: "/assets/tcd/45734218_573482586420048_8428801841554259968_o.jpg",
+    image: "/assets/tcd/retenedor-02.jpg",
     intro:
       "Adhesión directa en 3 minutos, diseño liso e higiénico, ajuste perfecto, alivio interproximal, full digital, estético y resistente: escanea y recibe, además te entregamos 2 × 1.",
     bullets: [

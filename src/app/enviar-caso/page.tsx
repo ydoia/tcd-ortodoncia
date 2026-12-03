@@ -201,21 +201,21 @@ function WizardContent() {
                 href={`https://wa.me/${pickupLab.whatsapp}?text=${encodeURIComponent(`Hola ${pickupLabel}, necesito solicitar una recogida gratuita de modelos físicos en mi clínica.`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn bg-[#25D366] text-white justify-center text-sm hover:brightness-95"
+                className="inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#25D366] text-white text-sm font-semibold whitespace-nowrap hover:brightness-95 transition-all"
               >
-                <WhatsApp />WhatsApp directo
+                <WhatsApp className="w-4 h-4 shrink-0" />WhatsApp directo
               </a>
               <a
                 href={`tel:${pickupLab.phone.replace(/\s/g, "")}`}
-                className="btn bg-graphite text-white justify-center text-sm hover:bg-graphite/90"
+                className="inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-graphite text-white text-sm font-semibold whitespace-nowrap hover:bg-graphite/90 transition-all"
               >
-                <Phone />Llamar ({pickupLab.phone})
+                <Phone className="w-4 h-4 shrink-0" />{pickupLab.phone.replace("+34 ", "")}
               </a>
               <a
                 href={`mailto:${pickupLab.email}?subject=${encodeURIComponent(`Solicitud de recogida gratuita · ${pickupLabel}`)}&body=${encodeURIComponent(`Hola equipo de ${pickupLabel},\n\nSolicitamos recogida gratuita de modelos físicos en:\n- Clínica:\n- Dirección:\n- Horario de recogida:\n- Teléfono de contacto:\n`)}`}
-                className="btn bg-white text-graphite ring-1 ring-black/10 justify-center text-sm hover:bg-amber/20"
+                className="inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-white text-graphite ring-1 ring-black/10 text-sm font-semibold whitespace-nowrap hover:bg-amber/20 transition-all"
               >
-                <MailIcon className="w-4 h-4" />Pedir por email
+                <MailIcon className="w-4 h-4 shrink-0" />Pedir por email
               </a>
             </div>
 
