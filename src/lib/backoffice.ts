@@ -130,6 +130,29 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "v2.2",
+    version: "v2.2",
+    date: "04 Dic 2026",
+    title: "Media Real de Férulas Oclusales NYLON, Favicon TCD y Recogida Unificada",
+    tag: "Diseño & UX",
+    summary: "Actualización de fotografía y vídeo demostrativo de Férulas Oclusales NYLON, incorporación de favicon corporativo y unificación de sede Santander - Bilbao en recogida física.",
+    details: [
+      {
+        area: "Soluciones y Marca",
+        items: [
+          "Sustituida la imagen y vídeo de Férulas Oclusales NYLON por el material real de estudio y controles de reproducción en la ficha.",
+          "Incorporado favicon corporativo con el isotipo de los 3 círculos de TCD Ortodoncia.",
+        ],
+      },
+      {
+        area: "Enviar Caso (/enviar-caso)",
+        items: [
+          "Unificados Santander y Bilbao en un único recuadro 'TCD Santander - Bilbao' en el modo Solicitar recogida gratuita, manteniendo el mismo estilo que el envío digital.",
+        ],
+      },
+    ],
+  },
+  {
     id: "v2.1",
     version: "v2.1",
     date: "03 Dic 2026",

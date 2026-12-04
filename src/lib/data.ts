@@ -99,8 +99,8 @@ export const SOLUTIONS: Solution[] = [
     name: "Férulas Oclusales NYLON",
     short: "Nylon médico · Sin retoques",
     claim: "Ajuste perfecto, la fricción justa y resistencia externa de nylon médico sin retoques posteriores.",
-    image: "/assets/tcd/IMG_9362-scaled.jpg",
-    video: "/assets/tcd/ferula-memoria-elastica-tcd.mp4",
+    image: "/assets/tcd/ferula-oclusal-nylon.jpg",
+    video: "/assets/tcd/ferula-oclusal-nylon.mp4",
     intro:
       "Ajuste perfecto, la fricción justa y resistencia externa de nylon médico: encuentra todos los puntos de contacto nada más colocar la férula, sin retoques ni ajustes posteriores, simplemente calidad y trabajo bien hecho.",
     bullets: [

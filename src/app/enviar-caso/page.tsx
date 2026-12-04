@@ -31,7 +31,7 @@ function WizardContent() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [mode, setMode] = useState<"digital" | "recogida">(initialMode);
   const [lab, setLab] = useState<string>("santander");
-  const [pickupCity, setPickupCity] = useState<"santander" | "bilbao" | "las-palmas">("santander");
+  const [pickupCity, setPickupCity] = useState<"santander" | "las-palmas">("santander");
 
   // Datos clínica (Paso 2)
   const [clinic, setClinic] = useState("");
@@ -64,9 +64,8 @@ function WizardContent() {
   }, []);
 
   const selectedLab = LABS.find((l) => l.id === lab) || LABS[0];
-  const pickupLab = pickupCity === "las-palmas" ? LABS[1] : LABS[0];
-  const pickupLabel =
-    pickupCity === "bilbao" ? "TCD Bilbao (atención vía Santander)" : `TCD ${pickupLab.city}`;
+  const pickupLab = LABS.find((l) => l.id === pickupCity) || LABS[0];
+  const pickupLabel = `TCD ${pickupLab.city}`;
 
   const selectedProdInfo = PRODUCTS.find((p) => p.name === product);
   const reqFilesHint = selectedProdInfo
@@ -164,25 +163,20 @@ function WizardContent() {
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-4">
-            {(
-              [
-                ["santander", "Santander", "Laboratorio central · Península", LABS[0].phone],
-                ["bilbao", "Bilbao", "Recogida directa · TCD Santander - Bilbao", LABS[0].phone],
-                ["las-palmas", "Las Palmas", "Laboratorio Canarias", LABS[1].phone],
-              ] as const
-            ).map(([id, title, sub, tel]) => {
-              const active = pickupCity === id;
+          <div className="grid sm:grid-cols-2 gap-4">
+            {LABS.map((l) => {
+              const active = pickupCity === l.id;
               return (
                 <button
-                  key={id}
+                  key={l.id}
                   type="button"
-                  onClick={() => setPickupCity(id)}
-                  className={`text-left p-5 rounded-2xl border-2 transition-all ${active ? "border-amber bg-amber/10 shadow-sm" : "border-graphite/10 hover:border-graphite/30"}`}
+                  onClick={() => setPickupCity(l.id)}
+                  className={`text-left p-6 rounded-2xl border-2 transition-all ${active ? "border-amber bg-amber/10 shadow-sm" : "border-graphite/10 hover:border-graphite/30"}`}
                 >
-                  <p className="font-display text-xl font-semibold text-graphite">{title}</p>
-                  <p className="text-xs text-graphite/60 mt-1">{sub}</p>
-                  <p className="text-xs font-mono font-semibold text-graphite/80 mt-3">{tel}</p>
+                  <p className="text-xs uppercase tracking-widest text-titanium font-semibold">{l.role}</p>
+                  <p className="font-display text-2xl mt-1">TCD {l.city}</p>
+                  <p className="text-xs text-graphite/60 mt-2">{l.address}</p>
+                  <p className="text-xs font-mono font-medium text-graphite/75 mt-3">{l.email} · {l.phone}</p>
                 </button>
               );
             })}

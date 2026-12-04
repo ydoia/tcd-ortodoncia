@@ -37,6 +37,7 @@ export default async function SolutionDetailPage({ params }: { params: Promise<{
                 autoPlay
                 loop
                 muted
+                controls
                 playsInline
                 className="h-full w-full object-contain"
               />
