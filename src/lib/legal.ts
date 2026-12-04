@@ -1,4 +1,9 @@
-export const LEGAL_PAGES: Record<string, { title: string; body: string[] }> = {
+export interface LegalTable {
+  headers: string[];
+  rows: string[][];
+}
+
+export const LEGAL_PAGES: Record<string, { title: string; body: string[]; table?: LegalTable | null }> = {
   "privacidad": {
     "title": "Política de Privacidad de Datos",
     "body": [
@@ -93,141 +98,7 @@ export const LEGAL_PAGES: Record<string, { title: string; body: string[] }> = {
       "¿Qué tipo de cookies utiliza esta página web?",
       "La presente página web está utilizando cookies que permiten facilitar al usuario el uso y la navegación a través de esta, garantizar el acceso a determinados servicios, así como mejorar la configuración funcional de la web.",
       "Concretamente, esta página web utiliza las siguientes cookies:",
-      "Nº Serie:",
-      "Nombre de la cookie",
-      "Duración",
-      "Categoría",
-      "Descripción",
-      "1",
-      "__Secure-BUCKET",
-      "6 months",
-      "Others",
-      "Description is currently not available.",
-      "2",
-      "CookieLawInfoConsent",
-      "1 year",
-      "Necessary",
-      "CookieYes sets this cookie to record the default button state of the corresponding category and the status of CCPA. It works only in coordination with the primary cookie.",
-      "3",
-      "cookielawinfo-checkbox-necessary",
-      "1 year",
-      "Necessary",
-      "Set by the GDPR Cookie Consent plugin, this cookie records the user consent for the cookies in the «Necessary» category.",
-      "4",
-      "cookielawinfo-checkbox-non-necessary",
-      "1 year",
-      "Necessary",
-      "GDPR Cookie Consent plugin sets this cookie to record the user consent for the cookies in the «Necessary» category.",
-      "5",
-      "cookielawinfo-checkbox-functional",
-      "1 year",
-      "Necessary",
-      "The GDPR Cookie Consent plugin sets the cookie to record the user consent for the cookies in the category «Functional».",
-      "6",
-      "cookielawinfo-checkbox-analytics",
-      "1 year",
-      "Necessary",
-      "Set by the GDPR Cookie Consent plugin, this cookie records the user consent for the cookies in the «Analytics» category.",
-      "7",
-      "cookielawinfo-checkbox-advertisement",
-      "1 year",
-      "Necessary",
-      "Set by the GDPR Cookie Consent plugin, this cookie records the user consent for the cookies in the «Advertisement» category.",
-      "8",
-      "rc::a",
-      "never",
-      "Necessary",
-      "This cookie is set by the Google recaptcha service to identify bots to protect the website against malicious spam attacks.",
-      "9",
-      "wpEmojiSettingsSupports",
-      "session",
-      "Necessary",
-      "WordPress sets this cookie when a user interacts with emojis on a WordPress site. It helps determine if the user’s browser can display emojis properly.",
-      "10",
-      "rc::c",
-      "session",
-      "Necessary",
-      "This cookie is set by the Google recaptcha service to identify bots to protect the website against malicious spam attacks.",
-      "11",
-      "__Secure-ENID",
-      "1 year 1 month",
-      "Necessary",
-      "The __Secure-ENID cookie is a type of secure cookie used for authentication and to ensure the security of user sessions.",
-      "12",
-      "_cfuvid",
-      "session",
-      "Necessary",
-      "Cloudflare sets this cookie to track users across sessions to optimize user experience by maintaining session consistency and providing personalized services",
-      "13",
-      "__cf_bm",
-      "1 hour",
-      "Necessary",
-      "This cookie, set by Cloudflare, is used to support Cloudflare Bot Management.",
-      "14",
-      "VISITOR_PRIVACY_METADATA",
-      "6 months",
-      "Necessary",
-      "YouTube sets this cookie to store the user’s cookie consent state for the current domain.",
-      "15",
-      "NID",
-      "6 months",
-      "Advertisement",
-      "Google sets the cookie for advertising purposes; to limit the number of times the user sees an ad, to unwanted mute ads, and to measure the effectiveness of ads.",
-      "16",
-      "__Secure-YNID",
-      "6 months",
-      "Advertisement",
-      "YouTube cookie used to protect user security and prevent fraud, especially during the login process.",
-      "17",
-      "__Secure-ROLLOUT_TOKEN",
-      "6 months",
-      "Advertisement",
-      "YouTube sets this cookie to manage feature rollout and experimentation. It helps Google control which new features or interface changes are shown to users as part of testing and staged rollouts, ensuring consistent experience for a given user during an experiment.",
-      "18",
-      "__Secure-YEC",
-      "past",
-      "Advertisement",
-      "Description is currently not available.",
-      "19",
-      "_ga",
-      "1 year 1 month 4 days",
-      "Analytics",
-      "Google Analytics sets this cookie to calculate visitor, session and campaign data and track site usage for the site’s analytics report. The cookie stores information anonymously and assigns a randomly generated number to recognise unique visitors.",
-      "20",
-      "_gid",
-      "1 day",
-      "Analytics",
-      "Google Analytics sets this cookie to store information on how visitors use a website while also creating an analytics report of the website’s performance. Some of the collected data includes the number of visitors, their source, and the pages they visit anonymously.",
-      "21",
-      "_gat_gtag_UA_*",
-      "1 minute",
-      "Analytics",
-      "Google Analytics sets this cookie to store a unique user ID.",
-      "22",
-      "_ga_*",
-      "1 year 1 month 4 days",
-      "Analytics",
-      "Google Analytics sets this cookie to store and count page views.",
-      "23",
-      "YSC",
-      "session",
-      "Analytics",
-      "YSC cookie is set by Youtube and is used to track the views of embedded videos on Youtube pages.",
-      "24",
-      "googtrans",
-      "session",
-      "Functional",
-      "Google Translate sets this cookie to store language settings.",
-      "25",
-      "VISITOR_INFO1_LIVE",
-      "6 months",
-      "Functional",
-      "A cookie set by YouTube to measure bandwidth that determines whether the user gets the new or old player interface.",
-      "26",
-      "ytidb::LAST_RESULT_ENTRY_KEY",
-      "never",
-      "Functional",
-      "The cookie ytidb::LAST_RESULT_ENTRY_KEY is used by YouTube to store the last search result entry that was clicked by the user. This information is used to improve the user experience by providing more relevant search results in the future.",
+      "__COOKIES_TABLE__",
       "¿Cómo gestionar la configuración de las cookies?",
       "En el presente apartado se lleva a cabo una breve exposición de cómo consultar y llevar a cabo la configuración del sistema de cookies en relación con los navegadores más comunes o utilizados por los usuarios",
       "En este sentido, prácticamente todos los navegadores permiten al usuario obtener información general sobre las cookies instaladas en una página web, concretamente verificar la existencia de estas, su duración o el sistema de eliminación. En este sentido, a título informativo, se facilitan una serie de enlaces relacionados:",
@@ -240,7 +111,200 @@ export const LEGAL_PAGES: Record<string, { title: string; body: string[] }> = {
       "Periodo de conservación",
       "La conservación de los datos recogidos a través de las cookies estará relacionada en función de la finalidad por la cual se recaba, sin perjuicio de lo establecido legalmente.",
       "Para más información acerca del tratamiento de datos personales puede consultar nuestra Política de Privacidad"
-    ]
+    ],
+    "table": {
+      "headers": [
+        "Nº Serie:",
+        "Nombre de la cookie",
+        "Duración",
+        "Categoría",
+        "Descripción"
+      ],
+      "rows": [
+        [
+          "1",
+          "__Secure-BUCKET",
+          "6 months",
+          "Others",
+          "Description is currently not available."
+        ],
+        [
+          "2",
+          "CookieLawInfoConsent",
+          "1 year",
+          "Necessary",
+          "CookieYes sets this cookie to record the default button state of the corresponding category and the status of CCPA. It works only in coordination with the primary cookie."
+        ],
+        [
+          "3",
+          "cookielawinfo-checkbox-necessary",
+          "1 year",
+          "Necessary",
+          "Set by the GDPR Cookie Consent plugin, this cookie records the user consent for the cookies in the «Necessary» category."
+        ],
+        [
+          "4",
+          "cookielawinfo-checkbox-non-necessary",
+          "1 year",
+          "Necessary",
+          "GDPR Cookie Consent plugin sets this cookie to record the user consent for the cookies in the «Necessary» category."
+        ],
+        [
+          "5",
+          "cookielawinfo-checkbox-functional",
+          "1 year",
+          "Necessary",
+          "The GDPR Cookie Consent plugin sets the cookie to record the user consent for the cookies in the category «Functional»."
+        ],
+        [
+          "6",
+          "cookielawinfo-checkbox-analytics",
+          "1 year",
+          "Necessary",
+          "Set by the GDPR Cookie Consent plugin, this cookie records the user consent for the cookies in the «Analytics» category."
+        ],
+        [
+          "7",
+          "cookielawinfo-checkbox-advertisement",
+          "1 year",
+          "Necessary",
+          "Set by the GDPR Cookie Consent plugin, this cookie records the user consent for the cookies in the «Advertisement» category."
+        ],
+        [
+          "8",
+          "rc::a",
+          "never",
+          "Necessary",
+          "This cookie is set by the Google recaptcha service to identify bots to protect the website against malicious spam attacks."
+        ],
+        [
+          "9",
+          "wpEmojiSettingsSupports",
+          "session",
+          "Necessary",
+          "WordPress sets this cookie when a user interacts with emojis on a WordPress site. It helps determine if the user’s browser can display emojis properly."
+        ],
+        [
+          "10",
+          "rc::c",
+          "session",
+          "Necessary",
+          "This cookie is set by the Google recaptcha service to identify bots to protect the website against malicious spam attacks."
+        ],
+        [
+          "11",
+          "__Secure-ENID",
+          "1 year 1 month",
+          "Necessary",
+          "The __Secure-ENID cookie is a type of secure cookie used for authentication and to ensure the security of user sessions."
+        ],
+        [
+          "12",
+          "_cfuvid",
+          "session",
+          "Necessary",
+          "Cloudflare sets this cookie to track users across sessions to optimize user experience by maintaining session consistency and providing personalized services"
+        ],
+        [
+          "13",
+          "__cf_bm",
+          "1 hour",
+          "Necessary",
+          "This cookie, set by Cloudflare, is used to support Cloudflare Bot Management."
+        ],
+        [
+          "14",
+          "VISITOR_PRIVACY_METADATA",
+          "6 months",
+          "Necessary",
+          "YouTube sets this cookie to store the user’s cookie consent state for the current domain."
+        ],
+        [
+          "15",
+          "NID",
+          "6 months",
+          "Advertisement",
+          "Google sets the cookie for advertising purposes; to limit the number of times the user sees an ad, to unwanted mute ads, and to measure the effectiveness of ads."
+        ],
+        [
+          "16",
+          "__Secure-YNID",
+          "6 months",
+          "Advertisement",
+          "YouTube cookie used to protect user security and prevent fraud, especially during the login process."
+        ],
+        [
+          "17",
+          "__Secure-ROLLOUT_TOKEN",
+          "6 months",
+          "Advertisement",
+          "YouTube sets this cookie to manage feature rollout and experimentation. It helps Google control which new features or interface changes are shown to users as part of testing and staged rollouts, ensuring consistent experience for a given user during an experiment."
+        ],
+        [
+          "18",
+          "__Secure-YEC",
+          "past",
+          "Advertisement",
+          "Description is currently not available."
+        ],
+        [
+          "19",
+          "_ga",
+          "1 year 1 month 4 days",
+          "Analytics",
+          "Google Analytics sets this cookie to calculate visitor, session and campaign data and track site usage for the site’s analytics report. The cookie stores information anonymously and assigns a randomly generated number to recognise unique visitors."
+        ],
+        [
+          "20",
+          "_gid",
+          "1 day",
+          "Analytics",
+          "Google Analytics sets this cookie to store information on how visitors use a website while also creating an analytics report of the website’s performance. Some of the collected data includes the number of visitors, their source, and the pages they visit anonymously."
+        ],
+        [
+          "21",
+          "_gat_gtag_UA_*",
+          "1 minute",
+          "Analytics",
+          "Google Analytics sets this cookie to store a unique user ID."
+        ],
+        [
+          "22",
+          "_ga_*",
+          "1 year 1 month 4 days",
+          "Analytics",
+          "Google Analytics sets this cookie to store and count page views."
+        ],
+        [
+          "23",
+          "YSC",
+          "session",
+          "Analytics",
+          "YSC cookie is set by Youtube and is used to track the views of embedded videos on Youtube pages."
+        ],
+        [
+          "24",
+          "googtrans",
+          "session",
+          "Functional",
+          "Google Translate sets this cookie to store language settings."
+        ],
+        [
+          "25",
+          "VISITOR_INFO1_LIVE",
+          "6 months",
+          "Functional",
+          "A cookie set by YouTube to measure bandwidth that determines whether the user gets the new or old player interface."
+        ],
+        [
+          "26",
+          "ytidb::LAST_RESULT_ENTRY_KEY",
+          "never",
+          "Functional",
+          "The cookie ytidb::LAST_RESULT_ENTRY_KEY is used by YouTube to store the last search result entry that was clicked by the user. This information is used to improve the user experience by providing more relevant search results in the future."
+        ]
+      ]
+    }
   },
   "aviso-legal": {
     "title": "Aviso Legal",
