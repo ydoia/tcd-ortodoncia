@@ -145,9 +145,10 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         ],
       },
       {
-        area: "Enviar Caso (/enviar-caso)",
+        area: "Enviar Caso (/enviar-caso) y Textos Legales",
         items: [
           "Unificados Santander y Bilbao en un único recuadro 'TCD Santander - Bilbao' en el modo Solicitar recogida gratuita, manteniendo el mismo estilo que el envío digital.",
+          "Integrados los textos oficiales completos de Aviso Legal, Política de Privacidad de datos y Política de Cookies de tcdortodoncia.com junto con el copyright del pie de página.",
         ],
       },
     ],

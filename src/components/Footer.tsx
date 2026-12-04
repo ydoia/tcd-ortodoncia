@@ -52,12 +52,12 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-white/[0.06]">
-        <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col md:flex-row justify-between gap-3 text-xs text-white/35">
-          <p>© {new Date().getFullYear()} SIKKER SVAR S.L. · TCD Ortodoncia</p>
-          <div className="flex gap-5">
-            <Link href="/legal/privacidad" className="hover:text-white">Privacidad</Link>
-            <Link href="/legal/cookies" className="hover:text-white">Cookies</Link>
-            <Link href="/legal/aviso-legal" className="hover:text-white">Aviso legal</Link>
+        <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col md:flex-row justify-between gap-3 text-xs text-white/40">
+          <p>© Copyright - TCD ORTODONCIA · {new Date().getFullYear()} · SIKKER SVAR S.L.</p>
+          <div className="flex flex-wrap gap-5">
+            <Link href="/legal/aviso-legal" className="hover:text-white">Aviso Legal</Link>
+            <Link href="/legal/privacidad" className="hover:text-white">Política de Privacidad de datos</Link>
+            <Link href="/legal/cookies" className="hover:text-white">Política de Cookies</Link>
           </div>
         </div>
       </div>
