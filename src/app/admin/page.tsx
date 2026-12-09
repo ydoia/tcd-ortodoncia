@@ -61,6 +61,7 @@ export default function AdminPage() {
   const [rssLoading, setRssLoading] = useState(false);
   const [rssLastSync, setRssLastSync] = useState<string | null>(null);
   const [cases, setCases] = useState<LabCase[]>(INITIAL_CASES);
+  const [caseSearch, setCaseSearch] = useState("");
   const [clinics, setClinics] = useState<PendingClinic[]>(INITIAL_CLINICS);
   const [notifyOnApprove, setNotifyOnApprove] = useState(true);
   const [ipcPct, setIpcPct] = useState<number>(0);
@@ -863,68 +864,132 @@ export default function AdminPage() {
           )}
 
           {/* 4. CASOS Y ARCHIVOS STL/DICOM */}
-          {section === "cases" && (
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-x-auto">
-              <div className="px-6 py-5 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-display text-lg font-semibold">Casos digitales (STL / DICOM) y recogidas</h2>
-                  <p className="text-sm text-slate-500 mt-0.5">Enrutados automáticamente al servidor NAS de Santander o Las Palmas según la clínica.</p>
+          {section === "cases" && (() => {
+            const q = caseSearch.trim().toLowerCase();
+            const filteredCases = cases.filter((c) =>
+              !q ||
+              c.id.toLowerCase().includes(q) ||
+              c.clinic.toLowerCase().includes(q) ||
+              c.doctor.toLowerCase().includes(q) ||
+              c.patient.toLowerCase().includes(q) ||
+              c.product.toLowerCase().includes(q)
+            );
+            const unopenedCount = cases.filter((c) => !c.opened).length;
+            return (
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                <div className="px-6 py-5 border-b border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-display text-lg font-semibold">Casos digitales (STL / DICOM) y prescripciones</h2>
+                    <p className="text-sm text-slate-500 mt-0.5">Control de recepción, revisión técnica y fechas de entrega en clínica.</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className={`px-3 py-1 rounded-full text-xs font-semibold ${unopenedCount > 0 ? "bg-amber/15 text-amber-900 ring-1 ring-amber/30" : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"}`}>
+                      Pendientes de abrir: {unopenedCount}
+                    </span>
+                    <div className="relative w-64">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        value={caseSearch}
+                        onChange={(e) => setCaseSearch(e.target.value)}
+                        placeholder="Buscar clínica, paciente o ref…"
+                        className="input !pl-9 !py-1.5 text-xs"
+                      />
+                    </div>
+                  </div>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold shrink-0">Enrutado NAS activo</span>
-              </div>
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
-                  <tr>
-                    <th className="px-6 py-3.5">Ref.</th>
-                    <th className="px-6 py-3.5">Clínica / Doctor</th>
-                    <th className="px-6 py-3.5">Aparato y archivos adjuntos</th>
-                    <th className="px-6 py-3.5">Destino</th>
-                    <th className="px-6 py-3.5">Estado</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {cases.map((c) => (
-                    <tr key={c.id} className="hover:bg-slate-50/60">
-                      <td className="px-6 py-4 font-mono text-xs font-bold">{c.id}<div className="font-sans font-normal text-slate-400 mt-0.5">{c.date}</div></td>
-                      <td className="px-6 py-4"><p className="font-semibold">{c.clinic}</p><p className="text-xs text-slate-500 mt-0.5">{c.doctor}</p></td>
-                      <td className="px-6 py-4">
-                        <p className="font-medium">{c.product}</p>
-                        <div className="flex flex-wrap gap-1.5 mt-1.5">
-                          {c.files.map((f) => (
-                            <button
-                              key={f}
-                              type="button"
-                              onClick={() => showToast(`Descargando ${f} desde ${c.lab} (demo)…`)}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-amber/25 text-slate-700 font-mono text-[11px] transition-colors"
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
+                      <tr>
+                        <th className="px-5 py-3.5">Ref.</th>
+                        <th className="px-5 py-3.5">Clínica / Doctor</th>
+                        <th className="px-5 py-3.5">Paciente / Entrega</th>
+                        <th className="px-5 py-3.5">Aparato y archivos</th>
+                        <th className="px-5 py-3.5">Revisado por</th>
+                        <th className="px-5 py-3.5">Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredCases.map((c) => (
+                        <tr key={c.id} className={`hover:bg-slate-50/60 ${!c.opened ? "bg-amber/[0.03]" : ""}`}>
+                          <td className="px-5 py-4 font-mono text-xs font-bold whitespace-nowrap">
+                            <div className="flex items-center gap-1.5">
+                              {!c.opened && <span className="w-2 h-2 rounded-full bg-amber shrink-0" title="Pendiente de abrir" />}
+                              {c.id}
+                            </div>
+                            <div className="font-sans font-normal text-slate-400 mt-0.5">{c.date}</div>
+                          </td>
+                          <td className="px-5 py-4">
+                            <p className="font-semibold">{c.clinic}</p>
+                            <p className="text-xs text-slate-500 mt-0.5">{c.doctor} · <span className="text-slate-600 font-medium">{c.lab}</span></p>
+                          </td>
+                          <td className="px-5 py-4 text-xs">
+                            <p className="font-semibold text-slate-800">{c.patient}</p>
+                            <p className="text-slate-400 mt-0.5">Entrega: {c.deliveryDate}</p>
+                          </td>
+                          <td className="px-5 py-4">
+                            <p className="font-medium text-xs sm:text-sm">{c.product}</p>
+                            <div className="flex flex-wrap gap-1.5 mt-1.5">
+                              {c.files.map((f) => (
+                                <button
+                                  key={f}
+                                  type="button"
+                                  onClick={() => {
+                                    setCases((list) => list.map((x) => (x.id === c.id ? { ...x, opened: true } : x)));
+                                    showToast(`Descargando ${f} desde ${c.lab} (demo)…`);
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-amber/25 text-slate-700 font-mono text-[11px] transition-colors"
+                                >
+                                  <File className="w-3 h-3 text-slate-400" />{f}
+                                </button>
+                              ))}
+                            </div>
+                          </td>
+                          <td className="px-5 py-4">
+                            <select
+                              value={c.reviewedBy}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setCases((list) => list.map((x) => (x.id === c.id ? { ...x, reviewedBy: val, opened: val !== "Sin revisar" ? true : x.opened } : x)));
+                                showToast(`Caso ${c.id} asignado a ${val}.`);
+                              }}
+                              className="text-xs font-medium rounded-lg px-2.5 py-1.5 bg-white border border-slate-200 outline-none"
                             >
-                              <File className="w-3 h-3 text-slate-400" />{f}
-                            </button>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-xs font-semibold text-slate-700">{c.lab}</td>
-                      <td className="px-6 py-4">
-                        <select
-                          value={c.stage}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setCases((list) => list.map((x) => x.id === c.id ? { ...x, stage: val } : x));
-                            showToast(`Caso ${c.id} actualizado a "${val}".`);
-                          }}
-                          className="text-xs font-semibold rounded-lg px-3 py-2 bg-slate-100 border border-slate-200 outline-none"
-                        >
-                          <option>Recibido</option>
-                          <option>En diseño CAD</option>
-                          <option>Producción 8h</option>
-                          <option>Enviado</option>
-                        </select>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                              <option>Sin revisar</option>
+                              <option>Alberto Pérez</option>
+                              <option>Juan Luis Mejías</option>
+                              <option>Cristina (Admin)</option>
+                            </select>
+                          </td>
+                          <td className="px-5 py-4">
+                            <select
+                              value={c.stage}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setCases((list) => list.map((x) => (x.id === c.id ? { ...x, stage: val, opened: true } : x)));
+                                showToast(`Caso ${c.id} actualizado a "${val}".`);
+                              }}
+                              className={`text-xs font-semibold rounded-lg px-3 py-1.5 border outline-none ${
+                                c.stage === "Con errores"
+                                  ? "bg-rose-50 border-rose-200 text-rose-700"
+                                  : "bg-slate-100 border-slate-200 text-slate-800"
+                              }`}
+                            >
+                              <option>Recibido</option>
+                              <option>En diseño CAD</option>
+                              <option>Producción 8h</option>
+                              <option>Enviado</option>
+                              <option>Con errores</option>
+                            </select>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* 5. VALIDAR CLÍNICAS */}
           {section === "clinics" && (

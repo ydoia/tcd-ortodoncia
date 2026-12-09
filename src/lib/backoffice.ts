@@ -27,7 +27,21 @@ export type BackofficePost = {
 
 export type AutoNews = { id: string; source: string; date: string; title: string; summary: string; url?: string };
 export type PendingClinic = { id: string; clinic: string; doctor: string; email: string; dni: string; colegiado: string; lab: string; approved: boolean };
-export type LabCase = { id: string; clinic: string; doctor: string; product: string; type: string; lab: string; date: string; stage: string; files: string[] };
+export type LabCase = {
+  id: string;
+  clinic: string;
+  doctor: string;
+  patient: string;
+  deliveryDate: string;
+  product: string;
+  type: string;
+  lab: string;
+  date: string;
+  stage: string;
+  reviewedBy: string;
+  opened: boolean;
+  files: string[];
+};
 
 export const BACKOFFICE_STORAGE_KEY = "tcd_backoffice_v5";
 
@@ -117,9 +131,9 @@ export const INITIAL_RSS: AutoNews[] = [
 ];
 
 export const INITIAL_CASES: LabCase[] = [
-  { id: "CAS-2084", clinic: "Clínica Dental Bahía", doctor: "Dra. Elena Ruiz", product: "MARPE Power-Screw", type: "STL + DICOM", lab: "NAS Santander", date: "Hoy · 09:15", stage: "En diseño CAD", files: ["maxilar_sup.stl", "maxilar_inf.stl", "cbct_paciente.dcm"] },
-  { id: "CAS-2083", clinic: "Ortodoncia Atlántico", doctor: "Dr. Marcos León", product: "DDBG nylon regulable", type: "STL + Registro", lab: "NAS Las Palmas", date: "Hoy · 08:40", stage: "Producción 8h", files: ["escaneo_dual.stl", "avance_mordida.stl"] },
-  { id: "CAS-2082", clinic: "Instituto Dental Norte", doctor: "Dr. Pablo Sáez", product: "Recogida física (modelo)", type: "Mensajería gratis", lab: "NAS Santander", date: "Ayer · 17:20", stage: "Recibido", files: ["hoja_prescripcion.pdf"] },
+  { id: "CAS-2084", clinic: "Clínica Dental Bahía", doctor: "Dra. Elena Ruiz", patient: "M.ª Carmen López", deliveryDate: "12/12/2026", product: "MARPE Power-Screw", type: "STL + DICOM", lab: "NAS Santander", date: "Hoy · 09:15", stage: "En diseño CAD", reviewedBy: "Alberto Pérez", opened: true, files: ["maxilar_sup.stl", "maxilar_inf.stl", "cbct_paciente.dcm"] },
+  { id: "CAS-2083", clinic: "Ortodoncia Atlántico", doctor: "Dr. Marcos León", patient: "Carlos Méndez", deliveryDate: "14/12/2026", product: "D.A.M.A.-2 ® Nylon", type: "STL + Registro", lab: "NAS Las Palmas", date: "Hoy · 08:40", stage: "Producción 8h", reviewedBy: "Juan Luis Mejías", opened: true, files: ["escaneo_dual.stl", "avance_mordida.stl"] },
+  { id: "CAS-2082", clinic: "Instituto Dental Norte", doctor: "Dr. Pablo Sáez", patient: "Exp. 17595", deliveryDate: "15/12/2026", product: "Férula Oclusal NYLON", type: "STL", lab: "NAS Santander", date: "Ayer · 17:20", stage: "Recibido", reviewedBy: "Sin revisar", opened: false, files: ["lower_jaw.stl", "upper_jaw.stl"] },
 ];
 
 export const INITIAL_CLINICS: PendingClinic[] = [
@@ -129,6 +143,30 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 ];
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
+  {
+    id: "v2.3",
+    version: "v2.3",
+    date: "09 Dic 2026",
+    title: "Checks Reales de Prescripción, Bandeja de Casos NAS y Banner RGPD Configurable",
+    tag: "Arquitectura",
+    summary: "Incorporación de los checks clínicos exactos de las 14 familias de prescripción, bandeja de casos mejorada en el backoffice y banner de privacidad configurable.",
+    details: [
+      {
+        area: "Prescripción Digital (/enviar-caso)",
+        items: [
+          "Checks dinámicos por familia clínica (Retención, Funcional, Expansión, Anclaje, Cementado Indirecto, Férulas, Disyunción, Modelos, Sagital, Bandas, Alineadores, MARPE, Apnea y Otros).",
+          "Añadidos campos de Nº de colegiado y Preferencias fijas del Doctor/a incluidos en el resumen de envío.",
+        ],
+      },
+      {
+        area: "Backoffice (/admin) y RGPD",
+        items: [
+          "Bandeja de Casos STL/DICOM con buscador, contador de Pendientes de abrir, fecha de entrega, selector Revisado por y estado Con errores.",
+          "Banner de cookies RGPD discreto con panel de preferencias por categoría enlazado a /legal/cookies.",
+        ],
+      },
+    ],
+  },
   {
     id: "v2.2",
     version: "v2.2",

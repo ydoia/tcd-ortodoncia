@@ -6,22 +6,70 @@ import { PRODUCTS, LABS, PLATFORMS } from "@/lib/data";
 import { CLINIC_SESSION_KEY } from "@/lib/tarifas";
 import { Upload, Check, Arrow, Truck, WhatsApp, File, Phone, MailIcon } from "@/components/Icons";
 
-const PRESCRIPTION_FAMILIES = [
-  "Retención",
-  "Funcional",
-  "Expansión",
-  "Anclaje",
-  "Cementado Indirecto",
-  "Férulas",
-  "Disyunción",
-  "Modelos",
-  "Sagital",
-  "Bandas",
-  "Alineadores",
-  "MARPE",
-  "Apnea / D.A.M.A.-2 ®",
-  "Otros",
-];
+const PRESCRIPTION_CHECKS: Record<string, string[]> = {
+  "Retención": [
+    "Placa de retención Superior",
+    "Placa de retención Inferior",
+    "Retención transparente Superior",
+    "Retención transparente Inferior",
+    "6×6 Arco lingual Sinterizado sup.",
+    "6×6 Arco lingual Alambre sup.",
+    "6×6 Arco lingual Sinterizado inf.",
+    "6×6 Arco lingual Alambre inf.",
+    "3×3 Arco lingual Sinterizado sup.",
+    "3×3 Arco lingual Alambre sup.",
+    "3×3 Arco lingual Sinterizado inf.",
+    "3×3 Arco lingual Alambre inf.",
+    "Mantenedor de espacio Sinterizado",
+    "Mantenedor de espacio Alambre",
+  ],
+  "Funcional": ["Bionator", "Twin Block", "Teuscher", "Harvold-Woodside"],
+  "Expansión": ["Placa de expansión Superior", "Placa de expansión Inferior", "Bi-hélix", "Quad-Hélix"],
+  "Anclaje": [
+    "Botón de Nance Sinterizado",
+    "Botón de Nance Alambre",
+    "Barra Transpalatina Goshgarian Sinterizado",
+    "Barra Transpalatina Goshgarian Alambre",
+    "Nance-Goshgarian Sinterizado",
+    "Nance-Goshgarian Alambre",
+  ],
+  "Cementado Indirecto": [
+    "Posicionamiento Brackets (1 arcada)",
+    "Posicionamiento Brackets (2 arcadas)",
+    "Diseño de IBT (1 arcada)",
+    "Diseño de IBT (2 arcadas)",
+    "Impresión IBT (1 arcada)",
+    "Impresión IBT (2 arcadas)",
+  ],
+  "Férulas": [
+    "Férula oclusal Nylon Superior",
+    "Férula oclusal Nylon Inferior",
+    "Férula blanqueamiento Superior",
+    "Férula blanqueamiento Inferior",
+  ],
+  "Disyunción": ["Expansor Rápido Hyrax embandado", "Disyuntor McNamara", "RPE inferior", "Haas"],
+  "Modelos": ["Modelos de estudio", "Duplicado de modelos", "Modelos en forma de herradura", "Modelos zocalados"],
+  "Sagital": ["Péndulo de Hilgers", "Pendex", "Distal Jet", "Distalizador Fast Back", "Distalizador First Class"],
+  "Bandas": [
+    "Bandas sinterizadas",
+    "Bandas de chapa",
+    "Añadir tubos vestibulares",
+    "Añadir cajetines linguales",
+    "Añadir ganchos",
+  ],
+  "Alineadores": ["Alineadores 4D SMA", "P.A.D. Superior", "P.A.D. Inferior"],
+  "MARPE": [
+    "2 Micros",
+    "4 Micros",
+    "Férula Posicionadora Termoplástica",
+    "Férula Posicionadora Impresa",
+    "Férula Quirúrgica con guía de inserción",
+  ],
+  "Apnea / D.A.M.A.-2 ®": ["D.A.M.A.-2 ® Nylon médico", "DDBG regulable en protrusión", "Registro de avance incluido"],
+  "Otros": ["Otros aparatos / Diseño a medida"],
+};
+
+const PRESCRIPTION_FAMILIES = Object.keys(PRESCRIPTION_CHECKS);
 
 function WizardContent() {
   const searchParams = useSearchParams();
@@ -36,6 +84,7 @@ function WizardContent() {
   // Datos clínica (Paso 2)
   const [clinic, setClinic] = useState("");
   const [doctor, setDoctor] = useState("");
+  const [colegiado, setColegiado] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
 
@@ -44,12 +93,18 @@ function WizardContent() {
   const [deliveryDate, setDeliveryDate] = useState("");
   const [filledBy, setFilledBy] = useState("");
   const [family, setFamily] = useState<string>("MARPE");
+  const [selectedChecks, setSelectedChecks] = useState<string[]>([]);
+  const [doctorPrefs, setDoctorPrefs] = useState("");
   const [product, setProduct] = useState<string>(initialProduct || PRODUCTS[0].name);
   const [format, setFormat] = useState<string>("STL / PLY / OBJ (Escaneado intraoral)");
   const [files, setFiles] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [accepted, setAccepted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  const toggleCheck = (opt: string) => {
+    setSelectedChecks((prev) => (prev.includes(opt) ? prev.filter((x) => x !== opt) : [...prev, opt]));
+  };
 
   // Autorellenar datos de clínica si hay sesión abierta
   useEffect(() => {
@@ -85,7 +140,7 @@ function WizardContent() {
   if (submitted) {
     const emailSubject = encodeURIComponent(`Nuevo caso digital · ${patient || "Paciente"} · ${clinic || doctor}`);
     const emailBody = encodeURIComponent(
-      `Laboratorio: TCD ${selectedLab.city}\nClínica: ${clinic}\nDoctor/a: ${doctor}\nTeléfono: ${phone}\nEmail: ${email}\nPaciente / ID: ${patient}\nFecha entrega deseada: ${deliveryDate || "A confirmar"}\nRellenado por: ${filledBy}\nFamilia: ${family}\nAparato: ${product}\nFormato: ${format}\nArchivos: ${files.join(", ") || "Adjuntos en plataforma"}\nObservaciones: ${notes}`
+      `Laboratorio: TCD ${selectedLab.city}\nClínica: ${clinic}\nDoctor/a: ${doctor}${colegiado ? ` (Col. ${colegiado})` : ""}\nTeléfono: ${phone}\nEmail: ${email}\nPaciente / ID: ${patient}\nFecha entrega deseada: ${deliveryDate || "A confirmar"}\nRellenado por: ${filledBy}\nFamilia: ${family}\nOpciones marcadas: ${selectedChecks.join(", ") || "Ninguna"}\nAparato: ${product}\nFormato: ${format}\nArchivos: ${files.join(", ") || "Adjuntos en plataforma"}\nPreferencias fijas: ${doctorPrefs || "-"}\nObservaciones: ${notes}`
     );
 
     return (
@@ -296,6 +351,10 @@ function WizardContent() {
                   <label className="block text-sm font-semibold mb-1.5">Correo electrónico *</label>
                   <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="clinica@ejemplo.com" className="input" />
                 </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-sm font-semibold mb-1.5">Nº de colegiado</label>
+                  <input value={colegiado} onChange={(e) => setColegiado(e.target.value)} placeholder="Ej. 39001234 (opcional si ya estás validado)" className="input" />
+                </div>
               </div>
             )}
 
@@ -330,6 +389,42 @@ function WizardContent() {
                         {f}
                       </button>
                     ))}
+                  </div>
+
+                  <div className="mt-3 rounded-2xl bg-bone/70 border border-graphite/10 p-4 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-bold uppercase tracking-wider text-titanium">
+                        Opciones de {family}
+                      </p>
+                      {selectedChecks.length > 0 && (
+                        <span className="text-xs font-semibold text-graphite">
+                          {selectedChecks.length} marcada{selectedChecks.length === 1 ? "" : "s"}
+                        </span>
+                      )}
+                    </div>
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {(PRESCRIPTION_CHECKS[family] || []).map((opt) => {
+                        const checked = selectedChecks.includes(opt);
+                        return (
+                          <label
+                            key={opt}
+                            className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs cursor-pointer border transition-colors ${
+                              checked
+                                ? "bg-amber/20 border-amber text-graphite font-semibold"
+                                : "bg-white border-graphite/10 text-graphite/75 hover:border-graphite/25"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleCheck(opt)}
+                              className="accent-graphite"
+                            />
+                            <span>{opt}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 
@@ -374,15 +469,27 @@ function WizardContent() {
                   )}
                 </div>
 
-                <div>
-                  <label className="block text-sm font-semibold mb-1.5">Observaciones / anotaciones adicionales</label>
-                  <textarea
-                    rows={3}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Ej.: Expansión de 6 mm, bandas en 16 y 26, avance mandibular al 70 %..."
-                    className="input"
-                  />
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold mb-1.5">Preferencias fijas del Doctor/a</label>
+                    <textarea
+                      rows={3}
+                      value={doctorPrefs}
+                      onChange={(e) => setDoctorPrefs(e.target.value)}
+                      placeholder="Ej.: Preferencia de tornillo, grosor de placa, color habitual..."
+                      className="input"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1.5">Observaciones / anotaciones adicionales</label>
+                    <textarea
+                      rows={3}
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="Ej.: Expansión de 6 mm, bandas en 16 y 26, avance mandibular al 70 %..."
+                      className="input"
+                    />
+                  </div>
                 </div>
 
                 <label className="flex items-start gap-2.5 text-xs text-graphite/75 cursor-pointer pt-1">

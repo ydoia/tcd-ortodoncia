@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import MobileBar from "@/components/MobileBar";
 import Assistant from "@/components/Assistant";
 import PublicChrome from "@/components/PublicChrome";
+import CookieBanner from "@/components/CookieBanner";
 
 export const viewport: Viewport = { themeColor: "#14161a", width: "device-width", initialScale: 1 };
 
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <PublicChrome><Footer /></PublicChrome>
         <PublicChrome><MobileBar /></PublicChrome>
         <PublicChrome><Assistant /></PublicChrome>
+        <PublicChrome><CookieBanner /></PublicChrome>
       </body>
     </html>
   );
