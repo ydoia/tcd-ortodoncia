@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,6 +7,17 @@ import { Arrow, Check, Upload, Phone } from "@/components/Icons";
 
 export function generateStaticParams() {
   return SOLUTIONS.map((s) => ({ slug: s.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const sol = SOLUTIONS.find((s) => s.slug === slug);
+  if (!sol) return {};
+  return {
+    title: sol.name,
+    description: sol.claim,
+    openGraph: { title: `${sol.name} · TCD Ortodoncia`, description: sol.claim, images: [sol.image] },
+  };
 }
 
 export default async function SolutionDetailPage({ params }: { params: Promise<{ slug: string }> }) {

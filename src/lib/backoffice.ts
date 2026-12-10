@@ -144,6 +144,30 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "v2.5",
+    version: "v2.5",
+    date: "10 Dic 2026",
+    title: "Ficha Imprimible de Casos en /admin y SEO Técnico Completo por Ruta",
+    tag: "Arquitectura",
+    summary: "Modal de vista rápida e impresión clínica para cada pedido en /admin y optimización SEO individualizada por ruta con sitemap.xml dinámico.",
+    details: [
+      {
+        area: "Backoffice (/admin → Casos STL/DICOM)",
+        items: [
+          "Botón 'Ver ficha' en cada caso con vista rápida de clínica, doctor, paciente, entrega, archivos adjuntos e impresión directa en PDF.",
+          "Marcado automático de lectura ('Pendientes de abrir') al consultar la ficha o descargar archivos.",
+        ],
+      },
+      {
+        area: "SEO Técnico (/sitemap.xml, /robots.txt y Metadata)",
+        items: [
+          "Títulos, descripciones y OpenGraph específicos en todas las rutas públicas y fichas de soluciones.",
+          "Generación automática de /sitemap.xml y /robots.txt preparados para el lanzamiento en tcdortodoncia.com.",
+        ],
+      },
+    ],
+  },
+  {
     id: "v2.4",
     version: "v2.4",
     date: "10 Dic 2026",

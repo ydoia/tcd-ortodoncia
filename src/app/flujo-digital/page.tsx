@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SCANNERS } from "@/lib/data";
 import { Cube, Upload, Clock, Truck, Arrow, Check } from "@/components/Icons";
+
+export const metadata: Metadata = {
+  title: "Flujo Digital 3D y Escáneres Intraorales",
+  description: "Conectamos con 3Shape, Medit, iTero, Shining 3D, Carestream y cualquier escáner intraoral. Alineación STL + CBCT, diseño CAD y fabricación en 8 horas.",
+};
 
 export default function FlujoDigitalPage() {
   return (
