@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { TCD_TARIFAS, TARIFAS_IPC_KEY, applyPriceDelta } from "@/lib/tarifas";
+import { TCD_TARIFAS, TARIFAS_IPC_KEY, TARIFAS_OVERRIDES_KEY, applyPriceDelta } from "@/lib/tarifas";
 import { Search, Upload } from "@/components/Icons";
 
 /**
@@ -14,6 +14,7 @@ export default function TarifarioView() {
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [ipcPct, setIpcPct] = useState<number>(0);
+  const [overrides, setOverrides] = useState<Record<string, string>>({});
 
   useEffect(() => {
     try {
@@ -22,6 +23,8 @@ export default function TarifarioView() {
         const parsed = parseFloat(saved);
         if (!Number.isNaN(parsed)) setIpcPct(parsed);
       }
+      const ov = localStorage.getItem(TARIFAS_OVERRIDES_KEY);
+      if (ov) setOverrides(JSON.parse(ov));
     } catch {}
   }, []);
 
@@ -212,7 +215,7 @@ export default function TarifarioView() {
                             >
                               <span className="text-sm text-graphite/85">{it.name}</span>
                               <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                                <span className="font-mono font-bold text-sm text-graphite">{applyPriceDelta(it.price, ipcPct)} €</span>
+                                <span className="font-mono font-bold text-sm text-graphite">{applyPriceDelta(overrides[it.name] ?? it.price, ipcPct)} €</span>
                                 <Link
                                   href={`/enviar-caso?aparato=${encodeURIComponent(it.name)}`}
                                   className="inline-flex items-center gap-1 text-xs font-semibold text-graphite bg-amber/20 hover:bg-amber px-2.5 py-1 rounded-full transition-colors"

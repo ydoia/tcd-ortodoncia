@@ -3,11 +3,24 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 
 const COOKIE_CONSENT_KEY = "tcd_cookie_consent_v1";
+const OPEN_PREFS_EVENT = "tcd:open-cookie-prefs";
 
 interface CookiePrefs {
   necessary: true;
   preferences: boolean;
   analytics: boolean;
+}
+
+export function OpenCookiePrefsButton() {
+  return (
+    <button
+      type="button"
+      onClick={() => window.dispatchEvent(new CustomEvent(OPEN_PREFS_EVENT))}
+      className="hover:text-white transition-colors"
+    >
+      Configurar cookies
+    </button>
+  );
 }
 
 /** Discrete RGPD cookie consent bar with inline preference panel aligned with /legal/cookies. */
@@ -22,8 +35,22 @@ export default function CookieBanner() {
 
   useEffect(() => {
     try {
-      if (!localStorage.getItem(COOKIE_CONSENT_KEY)) setVisible(true);
+      const saved = localStorage.getItem(COOKIE_CONSENT_KEY);
+      if (!saved) setVisible(true);
+      else {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === "object") {
+          setPrefs({ necessary: true, preferences: Boolean(parsed.preferences), analytics: Boolean(parsed.analytics) });
+        }
+      }
     } catch {}
+
+    const onOpen = () => {
+      setConfiguring(true);
+      setVisible(true);
+    };
+    window.addEventListener(OPEN_PREFS_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_PREFS_EVENT, onOpen);
   }, []);
 
   const save = (next: CookiePrefs) => {

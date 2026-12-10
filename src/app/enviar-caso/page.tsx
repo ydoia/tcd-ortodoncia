@@ -155,16 +155,33 @@ function WizardContent() {
         </p>
         <div className="mt-8 bg-bone rounded-2xl p-5 text-left text-sm space-y-2">
           <div className="flex justify-between gap-4"><span className="text-graphite/50">Laboratorio destino:</span><span className="font-medium text-right">TCD {selectedLab.city}</span></div>
+          <div className="flex justify-between gap-4"><span className="text-graphite/50">Clínica / Doctor:</span><span className="font-medium text-right">{clinic} · {doctor}{colegiado ? ` (Col. ${colegiado})` : ""}</span></div>
           <div className="flex justify-between gap-4"><span className="text-graphite/50">Paciente / ID:</span><span className="font-medium text-right">{patient}</span></div>
           <div className="flex justify-between gap-4"><span className="text-graphite/50">Prescripción:</span><span className="font-medium text-right">{family} · {product}</span></div>
+          {selectedChecks.length > 0 && (
+            <div className="flex justify-between gap-4"><span className="text-graphite/50">Opciones marcadas:</span><span className="font-medium text-right">{selectedChecks.join(", ")}</span></div>
+          )}
           {deliveryDate && (
             <div className="flex justify-between gap-4"><span className="text-graphite/50">Entrega deseada:</span><span className="font-medium text-right">{deliveryDate}</span></div>
+          )}
+          {doctorPrefs && (
+            <div className="flex justify-between gap-4"><span className="text-graphite/50">Preferencias fijas:</span><span className="font-medium text-right">{doctorPrefs}</span></div>
+          )}
+          {notes && (
+            <div className="flex justify-between gap-4"><span className="text-graphite/50">Observaciones:</span><span className="font-medium text-right">{notes}</span></div>
           )}
           {files.length > 0 && (
             <div className="flex justify-between gap-4"><span className="text-graphite/50">Archivos adjuntos:</span><span className="font-medium text-right">{files.join(", ")}</span></div>
           )}
         </div>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <div className="mt-8 flex flex-wrap justify-center gap-3 print:hidden">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="btn bg-graphite text-white hover:bg-graphite/90"
+          >
+            <File className="w-4 h-4" />Imprimir prescripción (PDF)
+          </button>
           <a
             href={`mailto:${selectedLab.email}?subject=${emailSubject}&body=${emailBody}`}
             className="btn btn-primary"

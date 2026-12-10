@@ -144,6 +144,30 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "v2.4",
+    version: "v2.4",
+    date: "10 Dic 2026",
+    title: "Edición Individual de Tarifas, Prescripción Imprimible PDF y Control RGPD",
+    tag: "Backoffice",
+    summary: "Buscador y ajuste individual por referencia en Tarifas (% IPC), impresión directa de hoja clínica en /enviar-caso y acceso permanente a preferencias de cookies.",
+    details: [
+      {
+        area: "Tarifas (/admin → Tarifas % IPC)",
+        items: [
+          "Añadido buscador sobre las 521 referencias para modificar precios base individuales además del ajuste masivo por porcentaje (% IPC).",
+          "Sincronización directa de los precios individuales y el % IPC en el tarifario privado de /catalogo y /acceso.",
+        ],
+      },
+      {
+        area: "Enviar Caso (/enviar-caso) y RGPD",
+        items: [
+          "Botón 'Imprimir prescripción (PDF)' en el resumen final del envío con todos los datos clínicos, checks marcados y observaciones.",
+          "Enlace permanente 'Configurar cookies' en el pie de página para reabrir el panel de preferencias en cualquier momento.",
+        ],
+      },
+    ],
+  },
+  {
     id: "v2.3",
     version: "v2.3",
     date: "09 Dic 2026",

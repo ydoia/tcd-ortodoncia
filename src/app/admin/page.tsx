@@ -7,7 +7,7 @@ import {
   BackofficePost, PostKind, PostStatus, AutoNews, PendingClinic, LabCase,
   BACKOFFICE_STORAGE_KEY, INITIAL_POSTS, INITIAL_RSS, INITIAL_CASES, INITIAL_CLINICS, CHANGELOG_ENTRIES, toSlug,
 } from "@/lib/backoffice";
-import { TCD_TARIFAS, TARIFAS_IPC_KEY, applyPriceDelta } from "@/lib/tarifas";
+import { TCD_TARIFAS, TARIFAS_IPC_KEY, TARIFAS_OVERRIDES_KEY, applyPriceDelta } from "@/lib/tarifas";
 import {
   Grad, Spark, Plus, Lock, Check, Arrow, File, Upload, Shield, User, Cube,
   ListIcon, EditIcon, TrashIcon, EyeIcon, RssIcon, MailIcon, Search, Clock,
@@ -66,6 +66,8 @@ export default function AdminPage() {
   const [notifyOnApprove, setNotifyOnApprove] = useState(true);
   const [ipcPct, setIpcPct] = useState<number>(0);
   const [ipcInput, setIpcInput] = useState<string>("0");
+  const [tarifaOverrides, setTarifaOverrides] = useState<Record<string, string>>({});
+  const [tarifaSearch, setTarifaSearch] = useState<string>("");
   const [toast, setToast] = useState<string | null>(null);
 
   // Editor state
@@ -93,6 +95,8 @@ export default function AdminPage() {
           setIpcInput(String(parsed));
         }
       }
+      const savedOv = localStorage.getItem(TARIFAS_OVERRIDES_KEY);
+      if (savedOv) setTarifaOverrides(JSON.parse(savedOv));
       const sess = sessionStorage.getItem(SESSION_KEY);
       if (sess) {
         const found = ADMIN_USERS.find((u) => u.email === sess);
@@ -1124,25 +1128,80 @@ export default function AdminPage() {
               </div>
 
               <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-                <div className="px-6 py-4 bg-slate-50 border-b border-slate-200/70 flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Vista previa en vivo (muestra)</h3>
-                  <Link href="/catalogo#tarifas" target="_blank" className="text-xs font-semibold text-amber hover:underline">
-                    Ver tarifario completo ↗
-                  </Link>
+                <div className="px-6 py-4 bg-slate-50 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Edición individual por referencia</h3>
+                    <p className="text-xs text-slate-400 mt-0.5">Busca cualquier aparato para ajustar su precio base concreto.</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="relative w-64">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        value={tarifaSearch}
+                        onChange={(e) => setTarifaSearch(e.target.value)}
+                        placeholder="Buscar aparato (ej. MARPE, Hawley…)"
+                        className="input !pl-9 !py-1.5 text-xs bg-white"
+                      />
+                    </div>
+                    <Link href="/catalogo#tarifas" target="_blank" className="text-xs font-semibold text-amber hover:underline shrink-0">
+                      Ver tarifario ↗
+                    </Link>
+                  </div>
                 </div>
                 <div className="divide-y divide-slate-100">
-                  {TCD_TARIFAS[0].groups[0].items.slice(0, 6).map((item) => {
+                  {(() => {
                     const previewPct = parseFloat(ipcInput.replace(",", ".")) || 0;
-                    return (
-                      <div key={item.name} className="px-6 py-3 flex items-center justify-between gap-4 text-sm">
-                        <span className="text-slate-700">{item.name}</span>
-                        <div className="flex items-center gap-4 font-mono text-xs sm:text-sm shrink-0">
-                          <span className="text-slate-400 line-through">{item.price} €</span>
-                          <span className="font-bold text-graphite">{applyPriceDelta(item.price, previewPct)} €</span>
-                        </div>
-                      </div>
+                    const q = tarifaSearch.trim().toLowerCase();
+                    const allItems = TCD_TARIFAS.flatMap((c) =>
+                      c.groups.flatMap((g) => g.items.map((it) => ({ ...it, cat: c.category, sub: g.subcategory })))
                     );
-                  })}
+                    const list = (q ? allItems.filter((it) => it.name.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q)) : allItems).slice(0, 12);
+                    return list.map((item) => {
+                      const baseVal = tarifaOverrides[item.name] ?? item.price;
+                      const isOverridden = Boolean(tarifaOverrides[item.name] && tarifaOverrides[item.name] !== item.price);
+                      return (
+                        <div key={`${item.sub}-${item.name}`} className="px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
+                          <div>
+                            <p className="text-slate-800 font-medium">{item.name}</p>
+                            <p className="text-[11px] text-slate-400">{item.cat} · {item.sub}</p>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[11px] text-slate-400">Base:</span>
+                              <input
+                                value={baseVal}
+                                onChange={(e) => {
+                                  const next = { ...tarifaOverrides, [item.name]: e.target.value };
+                                  setTarifaOverrides(next);
+                                  try { localStorage.setItem(TARIFAS_OVERRIDES_KEY, JSON.stringify(next)); } catch {}
+                                }}
+                                className="w-20 px-2.5 py-1 rounded-lg border border-slate-200 font-mono text-xs text-right bg-white"
+                              />
+                              <span className="text-xs text-slate-500">€</span>
+                            </div>
+                            <span className="font-mono font-bold text-graphite text-xs sm:text-sm min-w-[68px] text-right">
+                              {applyPriceDelta(baseVal, previewPct)} €
+                            </span>
+                            {isOverridden && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = { ...tarifaOverrides };
+                                  delete next[item.name];
+                                  setTarifaOverrides(next);
+                                  try { localStorage.setItem(TARIFAS_OVERRIDES_KEY, JSON.stringify(next)); } catch {}
+                                  showToast(`Precio base de "${item.name}" restablecido.`);
+                                }}
+                                className="text-[11px] text-rose-600 hover:underline"
+                              >
+                                Reset
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
               </div>
             </div>

@@ -1,5 +1,6 @@
 export const CLINIC_SESSION_KEY = "tcd_clinic_session_v1";
 export const TARIFAS_IPC_KEY = "tcd_tarifas_ipc_pct_v1";
+export const TARIFAS_OVERRIDES_KEY = "tcd_tarifas_overrides_v1";
 
 export function applyPriceDelta(priceStr: string, pct: number): string {
   if (!pct || Number.isNaN(pct)) return priceStr;

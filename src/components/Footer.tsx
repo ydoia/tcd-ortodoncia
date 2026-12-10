@@ -2,6 +2,7 @@ import Link from "next/link";
 import Logo from "./Logo";
 import { LABS, SOLUTIONS } from "@/lib/data";
 import { Arrow, Phone, Pin } from "./Icons";
+import { OpenCookiePrefsButton } from "./CookieBanner";
 
 export default function Footer() {
   return (
@@ -58,6 +59,7 @@ export default function Footer() {
             <Link href="/legal/aviso-legal" className="hover:text-white">Aviso Legal</Link>
             <Link href="/legal/privacidad" className="hover:text-white">Política de Privacidad de datos</Link>
             <Link href="/legal/cookies" className="hover:text-white">Política de Cookies</Link>
+            <OpenCookiePrefsButton />
           </div>
         </div>
       </div>
