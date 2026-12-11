@@ -98,6 +98,7 @@ function WizardContent() {
   const [product, setProduct] = useState<string>(initialProduct || PRODUCTS[0].name);
   const [format, setFormat] = useState<string>("STL / PLY / OBJ (Escaneado intraoral)");
   const [files, setFiles] = useState<string[]>([]);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [accepted, setAccepted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -133,8 +134,23 @@ function WizardContent() {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
-    const names = Array.from(e.target.files).map((f) => f.name);
-    setFiles((prev) => [...prev, ...names]);
+    setFileError(null);
+    const allowed = [".stl", ".ply", ".obj", ".dcm", ".dicom", ".zip", ".pdf", ".jpg", ".jpeg", ".png"];
+    const validNames: string[] = [];
+    for (const f of Array.from(e.target.files)) {
+      const safe = f.name.replace(/[/\\?%*:|"<>]/g, "_").replace(/\.\.+/g, ".").trim();
+      const lower = safe.toLowerCase();
+      if (!allowed.some((ext) => lower.endsWith(ext))) {
+        setFileError(`Formato no permitido (${f.name}). Solo STL, PLY, OBJ, DICOM, ZIP, PDF o imágenes.`);
+        continue;
+      }
+      if (f.size > 50 * 1024 * 1024) {
+        setFileError(`El archivo ${f.name} supera el límite de 50 MB.`);
+        continue;
+      }
+      validNames.push(safe);
+    }
+    if (validNames.length > 0) setFiles((prev) => [...prev, ...validNames]);
   };
 
   if (submitted) {
@@ -475,6 +491,11 @@ function WizardContent() {
                     <span className="text-xs text-graphite/60 mt-1.5 font-medium">{reqFilesHint}</span>
                     <input type="file" multiple onChange={handleFileChange} className="hidden" />
                   </label>
+                  {fileError && (
+                    <p className="mt-2 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2">
+                      {fileError}
+                    </p>
+                  )}
                   {files.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {files.map((f, i) => (

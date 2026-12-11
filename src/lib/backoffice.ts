@@ -144,6 +144,31 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "v2.6",
+    version: "v2.6",
+    date: "11 Dic 2026",
+    title: "Blindaje de Seguridad HTTP, Sesiones HttpOnly, Validación STL y Base RLS",
+    tag: "Arquitectura",
+    summary: "Implementación de cabeceras de seguridad HTTP, endpoints protegidos para sesiones y tarifas, validación estricta de archivos clínicos y esquema RLS para base de datos europea.",
+    details: [
+      {
+        area: "Seguridad de red, sesiones y APIs",
+        items: [
+          "Activadas cabeceras HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy y Permissions-Policy en toda la web.",
+          "Sesiones firmadas con HMAC-SHA256 en cookies HttpOnly (/api/auth/session) con protección anti-fuerza bruta (rate limiting).",
+          "Endpoint privado /api/tarifas protegido tras autenticación verificada.",
+        ],
+      },
+      {
+        area: "Validación clínica y Base de Datos",
+        items: [
+          "Filtro estricto de extensiones clínicas (.stl, .ply, .obj, .dcm, .zip, .pdf, imágenes), límite de 50 MB y sanitización de nombres en /enviar-caso.",
+          "Esquema Postgres con Row Level Security (RLS) por clínica y rol administrador preparado para despliegue en región UE.",
+        ],
+      },
+    ],
+  },
+  {
     id: "v2.5",
     version: "v2.5",
     date: "10 Dic 2026",
