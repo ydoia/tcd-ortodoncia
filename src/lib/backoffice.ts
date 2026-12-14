@@ -144,6 +144,29 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "v2.7",
+    version: "v2.7",
+    date: "14 Dic 2026",
+    title: "Autenticación Real en Servidor y Protección Privada de Tarifas (/api/tarifas)",
+    tag: "Arquitectura",
+    summary: "Conexión integral de los accesos privados (/admin, /acceso y /catalogo) con sesiones HttpOnly verificadas en servidor y carga protegida del tarifario.",
+    details: [
+      {
+        area: "Sesiones HttpOnly (/api/auth/session)",
+        items: [
+          "Inicio y cierre de sesión reales en /admin, /acceso y /catalogo validados en servidor mediante cookie HttpOnly firmada.",
+          "Sincronización automática entre el portal de clínicas y el catálogo privado.",
+        ],
+      },
+      {
+        area: "Protección de Tarifas (/api/tarifas)",
+        items: [
+          "Las 521 referencias del tarifario privado se sirven exclusivamente desde servidor tras validar la sesión activa, evitando su exposición en el código público.",
+        ],
+      },
+    ],
+  },
+  {
     id: "v2.6",
     version: "v2.6",
     date: "11 Dic 2026",

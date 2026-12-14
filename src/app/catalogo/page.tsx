@@ -16,18 +16,22 @@ function CatalogContent() {
   const [clinicEmail, setClinicEmail] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(CLINIC_SESSION_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed?.email) setClinicEmail(parsed.email);
-      }
-    } catch {}
+    fetch("/api/auth/session")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.authenticated && data.user?.email) {
+          setClinicEmail(data.user.email);
+        }
+      })
+      .catch(() => {});
   }, []);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setClinicEmail(null);
-    try { sessionStorage.removeItem(CLINIC_SESSION_KEY); } catch {}
+    try {
+      await fetch("/api/auth/session", { method: "DELETE" });
+      sessionStorage.removeItem(CLINIC_SESSION_KEY);
+    } catch {}
   };
 
   if (clinicEmail) {

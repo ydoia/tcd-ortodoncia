@@ -14,36 +14,56 @@ function PortalContent() {
   const [tab, setTab] = useState<"login" | "alta">(initialTab);
   const [selectedCity, setSelectedCity] = useState<"santander" | "las-palmas">("santander");
   const [clinicEmail, setClinicEmail] = useState("");
+  const [clinicPass, setClinicPass] = useState("");
+  const [loginError, setLoginError] = useState<string | null>(null);
   const [loggedIn, setLoggedIn] = useState(false);
   const [registered, setRegistered] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(CLINIC_SESSION_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed?.email) {
-          setClinicEmail(parsed.email);
-          if (parsed.city === "santander" || parsed.city === "las-palmas") setSelectedCity(parsed.city);
+    fetch("/api/auth/session")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.authenticated && data.user?.email) {
+          setClinicEmail(data.user.email);
+          if (data.user.lab === "santander" || data.user.lab === "las-palmas") setSelectedCity(data.user.lab);
           setLoggedIn(true);
         }
-      }
-    } catch {}
+      })
+      .catch(() => {});
   }, []);
 
-  const handleClinicLogin = (e: React.FormEvent) => {
+  const handleClinicLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLoginError(null);
     const email = clinicEmail.trim() || "clinica@autorizada.es";
-    setClinicEmail(email);
-    setLoggedIn(true);
     try {
-      sessionStorage.setItem(CLINIC_SESSION_KEY, JSON.stringify({ email, city: selectedCity }));
-    } catch {}
+      const res = await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password: clinicPass || "demo", role: "clinic", lab: selectedCity }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setLoginError(data.error || "No se pudo iniciar sesión.");
+        return;
+      }
+      setClinicEmail(email);
+      setLoggedIn(true);
+      try {
+        sessionStorage.setItem(CLINIC_SESSION_KEY, JSON.stringify({ email, city: selectedCity }));
+      } catch {}
+    } catch {
+      setLoginError("Error de conexión al iniciar sesión.");
+    }
   };
 
-  const handleClinicLogout = () => {
+  const handleClinicLogout = async () => {
     setLoggedIn(false);
-    try { sessionStorage.removeItem(CLINIC_SESSION_KEY); } catch {}
+    setClinicPass("");
+    try {
+      await fetch("/api/auth/session", { method: "DELETE" });
+      sessionStorage.removeItem(CLINIC_SESSION_KEY);
+    } catch {}
   };
 
   const activeLab = LABS.find((l) => l.id === selectedCity) || LABS[0];
@@ -190,8 +210,20 @@ function PortalContent() {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold mb-1.5">Contraseña</label>
-                  <input required type="password" placeholder="••••••••" className="input" />
+                  <input
+                    required
+                    type="password"
+                    value={clinicPass}
+                    onChange={(e) => setClinicPass(e.target.value)}
+                    placeholder="••••••••"
+                    className="input"
+                  />
                 </div>
+                {loginError && (
+                  <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2">
+                    {loginError}
+                  </p>
+                )}
                 <div className="flex items-center justify-between text-xs text-graphite/60">
                   <label className="flex items-center gap-2"><input type="checkbox" defaultChecked />Recordar mi sesión</label>
                   <button type="button" onClick={() => setTab("alta")} className="text-amber font-semibold hover:underline">¿No tienes cuenta? Solicitar alta</button>

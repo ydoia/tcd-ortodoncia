@@ -1,14 +1,17 @@
 "use client";
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { TCD_TARIFAS, TARIFAS_IPC_KEY, TARIFAS_OVERRIDES_KEY, applyPriceDelta } from "@/lib/tarifas";
+import { TARIFAS_IPC_KEY, TARIFAS_OVERRIDES_KEY, applyPriceDelta, type TarifaCategory } from "@/lib/tarifas";
 import { Search, Upload } from "@/components/Icons";
 
 /**
  * Full-width, filterable TCD Ortodoncia private tariff viewer.
- * Defaults to "Todas" so clinics can browse all 521 references or filter by family/subcategory/query.
+ * Fetches the 521-item price list from /api/tarifas only when an HttpOnly session is active.
  */
 export default function TarifarioView() {
+  const [categories, setCategories] = useState<TarifaCategory[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [selectedCat, setSelectedCat] = useState<string>("Todas");
   const [selectedSub, setSelectedSub] = useState<string>("Todas");
   const [query, setQuery] = useState("");
@@ -26,21 +29,35 @@ export default function TarifarioView() {
       const ov = localStorage.getItem(TARIFAS_OVERRIDES_KEY);
       if (ov) setOverrides(JSON.parse(ov));
     } catch {}
+
+    fetch("/api/tarifas")
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Sesión no autorizada para ver tarifas.");
+        return res.json();
+      })
+      .then((data) => {
+        if (data?.ok && Array.isArray(data.categories)) {
+          setCategories(data.categories);
+        }
+      })
+      .catch((err) => setAuthError(err.message || "Error cargando tarifas."))
+      .finally(() => setLoading(false));
   }, []);
 
   const totalCount = useMemo(
-    () => TCD_TARIFAS.reduce((sum, c) => sum + c.groups.reduce((s, g) => s + g.items.length, 0), 0),
-    []
+    () => categories.reduce((sum, c) => sum + c.groups.reduce((s, g) => s + g.items.length, 0), 0),
+    [categories]
   );
 
   const activeCategoryObj = useMemo(
-    () => (selectedCat === "Todas" ? null : TCD_TARIFAS.find((c) => c.category === selectedCat) || null),
-    [selectedCat]
+    () => (selectedCat === "Todas" ? null : categories.find((c) => c.category === selectedCat) || null),
+    [selectedCat, categories]
   );
 
   const filteredCategories = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return TCD_TARIFAS.filter((c) => selectedCat === "Todas" || c.category === selectedCat)
+    return categories
+      .filter((c) => selectedCat === "Todas" || c.category === selectedCat)
       .map((cat) => {
         const groups = cat.groups
           .filter((g) => selectedCat === "Todas" || selectedSub === "Todas" || g.subcategory === selectedSub)
@@ -59,7 +76,7 @@ export default function TarifarioView() {
         return { ...cat, groups };
       })
       .filter((c) => c.groups.length > 0);
-  }, [selectedCat, selectedSub, query]);
+  }, [categories, selectedCat, selectedSub, query]);
 
   const visibleCount = useMemo(
     () => filteredCategories.reduce((sum, c) => sum + c.groups.reduce((s, g) => s + g.items.length, 0), 0),
@@ -69,6 +86,24 @@ export default function TarifarioView() {
   const toggleGroup = (key: string) => {
     setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
   };
+
+  if (loading) {
+    return (
+      <div id="tarifas" className="bg-white text-graphite rounded-[28px] p-10 ring-1 ring-black/5 text-center text-sm text-graphite/60">
+        Verificando sesión y cargando tarifario oficial…
+      </div>
+    );
+  }
+
+  if (authError) {
+    return (
+      <div id="tarifas" className="bg-white text-graphite rounded-[28px] p-8 ring-1 ring-black/5 text-center space-y-3">
+        <p className="font-display text-xl">Acceso restringido</p>
+        <p className="text-sm text-graphite/60">{authError}</p>
+        <Link href="/acceso" className="btn btn-primary inline-flex">Iniciar sesión de clínica</Link>
+      </div>
+    );
+  }
 
   return (
     <div id="tarifas" className="bg-white text-graphite rounded-[28px] p-6 sm:p-8 ring-1 ring-black/5 space-y-6">
@@ -115,7 +150,7 @@ export default function TarifarioView() {
           >
             Todas ({totalCount})
           </button>
-          {TCD_TARIFAS.map((c) => {
+          {categories.map((c) => {
             const count = c.groups.reduce((s, g) => s + g.items.length, 0);
             const active = selectedCat === c.category;
             return (

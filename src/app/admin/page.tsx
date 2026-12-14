@@ -7,7 +7,7 @@ import {
   BackofficePost, PostKind, PostStatus, AutoNews, PendingClinic, LabCase,
   BACKOFFICE_STORAGE_KEY, INITIAL_POSTS, INITIAL_RSS, INITIAL_CASES, INITIAL_CLINICS, CHANGELOG_ENTRIES, toSlug,
 } from "@/lib/backoffice";
-import { TCD_TARIFAS, TARIFAS_IPC_KEY, TARIFAS_OVERRIDES_KEY, applyPriceDelta } from "@/lib/tarifas";
+import { TCD_TARIFAS, TARIFAS_IPC_KEY, TARIFAS_OVERRIDES_KEY, applyPriceDelta, type TarifaCategory } from "@/lib/tarifas";
 import {
   Grad, Spark, Plus, Lock, Check, Arrow, File, Upload, Shield, User, Cube,
   ListIcon, EditIcon, TrashIcon, EyeIcon, RssIcon, MailIcon, Search, Clock,
@@ -98,16 +98,24 @@ export default function AdminPage() {
       }
       const savedOv = localStorage.getItem(TARIFAS_OVERRIDES_KEY);
       if (savedOv) setTarifaOverrides(JSON.parse(savedOv));
-      const sess = sessionStorage.getItem(SESSION_KEY);
-      if (sess) {
-        const found = ADMIN_USERS.find((u) => u.email === sess);
-        if (found) {
+    } catch {}
+
+    fetch("/api/auth/session")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.authenticated && data.user?.role === "admin") {
+          const found = ADMIN_USERS.find((u) => u.email === data.user.email) || {
+            email: data.user.email,
+            pass: "",
+            name: data.user.name,
+            role: "Administración · TCD",
+          };
           setActiveAdmin(found);
           setEmailInput(found.email);
           setUnlocked(true);
         }
-      }
-    } catch {}
+      })
+      .catch(() => {});
   }, []);
 
   const enterPlatform = (user: AdminUser) => {
@@ -125,19 +133,38 @@ export default function AdminPage() {
     }, 2350);
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAuthError(null);
     const cleanEmail = emailInput.trim().toLowerCase();
-    const found = ADMIN_USERS.find((u) => u.email === cleanEmail && u.pass === passInput.trim());
-    if (!found) {
-      setAuthError("Usuario o contraseña provisional incorrectos.");
-      return;
+    try {
+      const res = await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail, password: passInput.trim(), role: "admin" }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setAuthError(data.error || "Usuario o contraseña provisional incorrectos.");
+        return;
+      }
+      const found = ADMIN_USERS.find((u) => u.email === cleanEmail) || {
+        email: cleanEmail,
+        pass: "",
+        name: data.name || "Admin",
+        role: "Dirección · TCD",
+      };
+      enterPlatform(found);
+    } catch {
+      setAuthError("Error de conexión al verificar credenciales.");
     }
-    enterPlatform(found);
   };
 
-  const handleLogout = () => {
-    try { sessionStorage.removeItem(SESSION_KEY); } catch {}
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/auth/session", { method: "DELETE" });
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch {}
     setPassInput("");
     setAuthError(null);
     setUnlocked(false);
