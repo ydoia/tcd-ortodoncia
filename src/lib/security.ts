@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import type { NextRequest } from "next/server";
 
 export const SESSION_COOKIE_NAME = "tcd_session";
 const DEV_FALLBACK_SECRET = "tcd-dev-only-secret-change-in-production-2026";
@@ -98,4 +99,29 @@ export function validateClinicalFile(name: string, sizeBytes: number): { ok: boo
     };
   }
   return { ok: true, safeName };
+}
+
+/** Verify Origin/Referer against Host header to prevent cross-site CSRF on state-changing routes. */
+export function isValidOrigin(req: NextRequest): boolean {
+  const host = req.headers.get("host")?.toLowerCase();
+  if (!host) return true;
+  const origin = req.headers.get("origin");
+  const referer = req.headers.get("referer");
+  const source = origin || referer;
+  if (!source) return true; // Same-origin curl/server calls without Origin header
+  try {
+    const url = new URL(source);
+    return url.host.toLowerCase() === host;
+  } catch {
+    return false;
+  }
+}
+
+/** Strip executable tags, inline event handlers and dangerous URIs from rich HTML before rendering. */
+export function sanitizeRichHtml(dirty: string): string {
+  return dirty
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
+    .replace(/<\/?(?:iframe|object|embed|form|input|button|meta|link|style)[^>]*>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(href|src)\s*=\s*(["'])\s*(?:javascript:|vbscript:|data:text\/html)[^"']*\2/gi, '$1="#"');
 }

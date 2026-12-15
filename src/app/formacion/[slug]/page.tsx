@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { BackofficePost, BACKOFFICE_STORAGE_KEY, INITIAL_POSTS, toSlug } from "@/lib/backoffice";
+import { sanitizeRichHtml } from "@/lib/sanitize";
 import { Arrow } from "@/components/Icons";
 
 const MONTHS: Record<string, number> = {
@@ -88,7 +89,7 @@ export default function FormacionDetailPage() {
 
             <div
               className="pt-4 border-t border-graphite/10 text-graphite/80 text-base leading-relaxed space-y-4 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mt-6 [&_h3]:font-display [&_h3]:text-xl [&_h3]:font-bold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-4 [&_blockquote]:border-amber [&_blockquote]:pl-4 [&_blockquote]:italic [&_a]:text-amber [&_a]:font-semibold [&_a]:underline"
-              dangerouslySetInnerHTML={{ __html: post.html }}
+              dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(post.html) }}
             />
 
             {isCourse && (

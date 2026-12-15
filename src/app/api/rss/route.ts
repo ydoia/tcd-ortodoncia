@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { SESSION_COOKIE_NAME, checkRateLimit, verifySession } from "@/lib/security";
 
 export type RssItem = {
   id: string;
@@ -23,7 +24,17 @@ function decodeEntities(s: string) {
     .trim();
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const session = verifySession(req.cookies.get(SESSION_COOKIE_NAME)?.value);
+  if (!session || session.role !== "admin") {
+    return NextResponse.json({ ok: false, error: "Acceso restringido a administradores." }, { status: 401 });
+  }
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const rl = checkRateLimit(`rss:${ip}`, 10, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json({ ok: false, error: "Demasiadas consultas RSS." }, { status: 429 });
+  }
+
   const items: RssItem[] = [];
 
   // 1. PubMed NCBI E-utilities (Ortodoncia digital, MARPE y Apnea / DAM)

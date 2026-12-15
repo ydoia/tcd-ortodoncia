@@ -144,6 +144,30 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "v2.8",
+    version: "v2.8",
+    date: "15 Dic 2026",
+    title: "Refuerzo de Seguridad: Protección RSS, Anti-CSRF, Sanitización XSS y Anti-Bots",
+    tag: "Arquitectura",
+    summary: "Cierre de endpoints de noticias bajo sesión administrativa, validación de origen en peticiones de sesión, saneado HTML anti-XSS y protección anti-bots en formularios.",
+    details: [
+      {
+        area: "Protección de APIs y Sesiones",
+        items: [
+          "Endpoint /api/rss restringido exclusivamente a administradores autenticados y protegido con rate limiting.",
+          "Validación anti-CSRF (Origin/Referer) en inicio y cierre de sesión (/api/auth/session).",
+        ],
+      },
+      {
+        area: "Saneado HTML y Formularios Públicos",
+        items: [
+          "Sanitización HTML anti-XSS (sanitizeRichHtml) aplicada antes de renderizar noticias y cursos en /formacion/[slug].",
+          "Añadido campo honeypot invisible anti-bots en el formulario de /contacto.",
+        ],
+      },
+    ],
+  },
+  {
     id: "v2.7",
     version: "v2.7",
     date: "14 Dic 2026",

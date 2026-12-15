@@ -6,6 +6,7 @@ import { Phone, WhatsApp, Pin, Check, Arrow } from "@/components/Icons";
 export default function ContactoPage() {
   const [sent, setSent] = useState(false);
   const [lab, setLab] = useState("TCD Santander");
+  const [honeypot, setHoneypot] = useState("");
 
   return (
     <section className="bg-bone py-16 lg:py-24">
@@ -22,7 +23,24 @@ export default function ContactoPage() {
               <p className="text-graphite/60 text-sm">Te responderemos en horario de laboratorio.</p>
             </div>
           ) : (
-            <form onSubmit={(e) => { e.preventDefault(); setSent(true); }} className="mt-8 space-y-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (honeypot.trim()) return;
+                setSent(true);
+              }}
+              className="mt-8 space-y-4"
+            >
+              <input
+                type="text"
+                name="website"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+              />
               <div className="grid sm:grid-cols-2 gap-4">
                 <div><label className="block text-xs font-semibold mb-1.5">Nombre y apellidos *</label><input required className="input" placeholder="Dr. / Dra. ..." /></div>
                 <div><label className="block text-xs font-semibold mb-1.5">Clínica dental</label><input className="input" placeholder="Nombre de la clínica" /></div>
