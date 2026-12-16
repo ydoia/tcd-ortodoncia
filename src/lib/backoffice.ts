@@ -157,6 +157,8 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "Capa unificada src/lib/db.ts preparada para Supabase EU REST con fallback automático en memoria.",
           "Nuevas rutas /api/cases y /api/clinics (GET/PATCH solo admin; POST con validación de origen, rate limiting y honeypot).",
           "Formularios de /enviar-caso, /acceso (Solicitar alta) y panel /admin conectados en vivo a las nuevas APIs.",
+          "Validación de clínicas aprobadas (approved = true) y registro de auditoría (audit_logs) en /api/auth/session.",
+          "Envío transaccional de correos (src/lib/mailer.ts + /api/contact) conectado al formulario de /contacto.",
         ],
       },
       {

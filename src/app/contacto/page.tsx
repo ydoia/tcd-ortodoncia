@@ -24,9 +24,25 @@ export default function ContactoPage() {
             </div>
           ) : (
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 if (honeypot.trim()) return;
+                const fd = new FormData(e.currentTarget);
+                try {
+                  await fetch("/api/contact", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      name: String(fd.get("name") || ""),
+                      clinic: String(fd.get("clinic") || ""),
+                      email: String(fd.get("email") || ""),
+                      phone: String(fd.get("phone") || ""),
+                      lab: lab.toLowerCase().includes("palmas") ? "las-palmas" : "santander",
+                      message: String(fd.get("message") || ""),
+                      website: honeypot,
+                    }),
+                  });
+                } catch {}
                 setSent(true);
               }}
               className="mt-8 space-y-4"
@@ -42,10 +58,10 @@ export default function ContactoPage() {
                 className="hidden"
               />
               <div className="grid sm:grid-cols-2 gap-4">
-                <div><label className="block text-xs font-semibold mb-1.5">Nombre y apellidos *</label><input required className="input" placeholder="Dr. / Dra. ..." /></div>
-                <div><label className="block text-xs font-semibold mb-1.5">Clínica dental</label><input className="input" placeholder="Nombre de la clínica" /></div>
-                <div><label className="block text-xs font-semibold mb-1.5">Correo electrónico *</label><input required type="email" className="input" placeholder="correo@clinica.com" /></div>
-                <div><label className="block text-xs font-semibold mb-1.5">Teléfono *</label><input required type="tel" className="input" placeholder="+34 600 000 000" /></div>
+                <div><label className="block text-xs font-semibold mb-1.5">Nombre y apellidos *</label><input name="name" required className="input" placeholder="Dr. / Dra. ..." /></div>
+                <div><label className="block text-xs font-semibold mb-1.5">Clínica dental</label><input name="clinic" className="input" placeholder="Nombre de la clínica" /></div>
+                <div><label className="block text-xs font-semibold mb-1.5">Correo electrónico *</label><input name="email" required type="email" className="input" placeholder="correo@clinica.com" /></div>
+                <div><label className="block text-xs font-semibold mb-1.5">Teléfono *</label><input name="phone" required type="tel" className="input" placeholder="+34 600 000 000" /></div>
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-1.5">Elige laboratorio</label>
@@ -56,7 +72,7 @@ export default function ContactoPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-1.5">Mensaje *</label>
-                <textarea required rows={4} className="input" placeholder="¿En qué podemos ayudarte?" />
+                <textarea name="message" required rows={4} className="input" placeholder="¿En qué podemos ayudarte?" />
               </div>
               <label className="flex items-start gap-2.5 text-xs text-graphite/60">
                 <input required type="checkbox" className="mt-1" />

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { findClinicByEmail, recordAudit } from "@/lib/db";
 import {
   SESSION_COOKIE_NAME,
   checkRateLimit,
@@ -57,7 +58,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: "Credenciales de administrador incorrectas." }, { status: 401 });
     }
     name = match.name;
+  } else {
+    const clinic = await findClinicByEmail(cleanEmail);
+    if (clinic) {
+      if (!clinic.approved) {
+        return NextResponse.json(
+          { ok: false, error: "Tu clínica está pendiente de validación por TCD Ortodoncia." },
+          { status: 403 }
+        );
+      }
+      name = clinic.doctor || clinic.clinic || name;
+    }
   }
+
+  await recordAudit(cleanEmail, `login_${requestedRole}`);
 
   const token = signSession({
     email: cleanEmail,
