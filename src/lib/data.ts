@@ -51,7 +51,7 @@ export const SOLUTIONS: Solution[] = [
     short: "4D SMA · Shape Memory Aligner",
     claim: "Recuperan su estructura molecular con la temperatura de la boca para un movimiento más suave y controlado.",
     image: "/assets/tcd/IBT-02.jpg",
-    video: "/assets/tcd/ferula-memoria-elastica-tcd.mp4",
+    video: "/assets/tcd/alineador-4d-agua-caliente.mp4",
     intro:
       "Recuperan su estructura molecular con la temperatura de la boca, producen un movimiento más suave y controlado con una amplitud mucho mayor que la de los alineadores tradicionales. En TCD Ortodoncia disponemos de esta avanzada tecnología y la experiencia para fabricar tus alineadores 4D SMA (Shape Memory Aligner).",
     bullets: [

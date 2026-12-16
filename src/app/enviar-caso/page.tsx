@@ -336,10 +336,29 @@ function WizardContent() {
           </div>
 
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              if (step < 3) setStep((s) => (s + 1) as 1 | 2 | 3);
-              else setSubmitted(true);
+              if (step < 3) {
+                setStep((s) => (s + 1) as 1 | 2 | 3);
+                return;
+              }
+              try {
+                await fetch("/api/cases", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    clinic,
+                    doctor,
+                    patient,
+                    deliveryDate,
+                    product,
+                    format,
+                    lab,
+                    files,
+                  }),
+                });
+              } catch {}
+              setSubmitted(true);
             }}
             className="space-y-6"
           >

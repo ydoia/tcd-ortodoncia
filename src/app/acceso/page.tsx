@@ -245,18 +245,42 @@ function PortalContent() {
                 </p>
               </div>
             ) : (
-              <form onSubmit={(e) => { e.preventDefault(); setRegistered(true); }} className="space-y-4">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const form = e.currentTarget;
+                  const data = new FormData(form);
+                  try {
+                    await fetch("/api/clinics", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        website: String(data.get("website") || ""),
+                        clinic: String(data.get("clinic") || ""),
+                        doctor: String(data.get("doctor") || ""),
+                        dni: String(data.get("dni") || ""),
+                        colegiado: String(data.get("colegiado") || ""),
+                        email: String(data.get("email") || ""),
+                        lab: selectedCity,
+                      }),
+                    });
+                  } catch {}
+                  setRegistered(true);
+                }}
+                className="space-y-4"
+              >
+                <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
                 <div>
                   <h3 className="font-display text-2xl">Registro de nueva clínica</h3>
                   <p className="text-graphite/60 text-sm mt-1">Exclusivo para profesionales odontólogos. Las tarifas se desbloquean tras validación del administrador.</p>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-4">
-                  <div><label className="block text-xs font-semibold mb-1">Clínica dental *</label><input required className="input" placeholder="Nombre de la clínica" /></div>
-                  <div><label className="block text-xs font-semibold mb-1">Doctor/a responsable *</label><input required className="input" placeholder="Dr. / Dra. ..." /></div>
-                  <div><label className="block text-xs font-semibold mb-1">DNI / NIF *</label><input required className="input" placeholder="12345678A" /></div>
-                  <div><label className="block text-xs font-semibold mb-1">Nº de colegiado *</label><input required className="input" placeholder="Ej. 39001234" /></div>
-                  <div><label className="block text-xs font-semibold mb-1">Correo profesional *</label><input required type="email" className="input" placeholder="doctor@clinica.com" /></div>
-                  <div><label className="block text-xs font-semibold mb-1">Teléfono *</label><input required type="tel" className="input" placeholder="+34 600 000 000" /></div>
+                  <div><label className="block text-xs font-semibold mb-1">Clínica dental *</label><input required name="clinic" className="input" placeholder="Nombre de la clínica" /></div>
+                  <div><label className="block text-xs font-semibold mb-1">Doctor/a responsable *</label><input required name="doctor" className="input" placeholder="Dr. / Dra. ..." /></div>
+                  <div><label className="block text-xs font-semibold mb-1">DNI / NIF *</label><input required name="dni" className="input" placeholder="12345678A" /></div>
+                  <div><label className="block text-xs font-semibold mb-1">Nº de colegiado *</label><input required name="colegiado" className="input" placeholder="Ej. 39001234" /></div>
+                  <div><label className="block text-xs font-semibold mb-1">Correo profesional *</label><input required name="email" type="email" className="input" placeholder="doctor@clinica.com" /></div>
+                  <div><label className="block text-xs font-semibold mb-1">Teléfono *</label><input required name="phone" type="tel" className="input" placeholder="+34 600 000 000" /></div>
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold mb-1">Laboratorio asignado</label>
                     <select value={selectedCity} onChange={(e) => setSelectedCity(e.target.value as "santander" | "las-palmas")} className="input">

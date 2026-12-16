@@ -314,15 +314,42 @@ export default function AdminPage() {
     setNewsTab("editor");
   };
 
-  const toggleClinicApproval = (id: string) => {
-    setClinics((list) =>
-      list.map((c) => {
-        if (c.id !== id) return c;
-        const nextApproved = !c.approved;
-        showToast(nextApproved && notifyOnApprove ? `Tarifas activadas. Aviso enviado a ${c.email}` : nextApproved ? "Tarifas autorizadas." : "Acceso revocado.");
-        return { ...c, approved: nextApproved };
-      })
-    );
+  useEffect(() => {
+    if (!unlocked) return;
+    fetch("/api/cases")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.ok && Array.isArray(d.cases)) setCases(d.cases); })
+      .catch(() => {});
+    fetch("/api/clinics")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.ok && Array.isArray(d.clinics)) setClinics(d.clinics); })
+      .catch(() => {});
+  }, [unlocked]);
+
+  const toggleClinicApproval = async (id: string) => {
+    const current = clinics.find((c) => c.id === id);
+    if (!current) return;
+    const nextApproved = !current.approved;
+    setClinics((list) => list.map((c) => (c.id === id ? { ...c, approved: nextApproved } : c)));
+    showToast(nextApproved && notifyOnApprove ? `Tarifas activadas. Aviso enviado a ${current.email}` : nextApproved ? "Tarifas autorizadas." : "Acceso revocado.");
+    try {
+      await fetch("/api/clinics", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, approved: nextApproved }),
+      });
+    } catch {}
+  };
+
+  const patchCaseServer = async (id: string, patch: { stage?: string; reviewedBy?: string; opened?: boolean }) => {
+    setCases((list) => list.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+    try {
+      await fetch("/api/cases", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, ...patch }),
+      });
+    } catch {}
   };
 
   if (authLoading) {
@@ -983,7 +1010,7 @@ export default function AdminPage() {
                               value={c.reviewedBy}
                               onChange={(e) => {
                                 const val = e.target.value;
-                                setCases((list) => list.map((x) => (x.id === c.id ? { ...x, reviewedBy: val, opened: val !== "Sin revisar" ? true : x.opened } : x)));
+                                patchCaseServer(c.id, { reviewedBy: val, opened: val !== "Sin revisar" ? true : c.opened });
                                 showToast(`Caso ${c.id} asignado a ${val}.`);
                               }}
                               className="text-xs font-medium rounded-lg px-2.5 py-1.5 bg-white border border-slate-200 outline-none"
@@ -999,7 +1026,7 @@ export default function AdminPage() {
                               value={c.stage}
                               onChange={(e) => {
                                 const val = e.target.value;
-                                setCases((list) => list.map((x) => (x.id === c.id ? { ...x, stage: val, opened: true } : x)));
+                                patchCaseServer(c.id, { stage: val, opened: true });
                                 showToast(`Caso ${c.id} actualizado a "${val}".`);
                               }}
                               className={`text-xs font-semibold rounded-lg px-3 py-1.5 border outline-none ${
@@ -1020,7 +1047,7 @@ export default function AdminPage() {
                               type="button"
                               onClick={() => {
                                 const updated = { ...c, opened: true };
-                                setCases((list) => list.map((x) => (x.id === c.id ? updated : x)));
+                                patchCaseServer(c.id, { opened: true });
                                 setSelectedCase(updated);
                               }}
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-amber hover:bg-amber/10 text-xs font-semibold text-slate-700 transition-colors"

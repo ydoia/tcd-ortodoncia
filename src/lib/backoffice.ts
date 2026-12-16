@@ -144,6 +144,30 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "v2.9",
+    version: "v2.9",
+    date: "16 Dic 2026",
+    title: "Persistencia Real de Casos y Clínicas (/api/cases, /api/clinics) + Vídeo 4D SMA",
+    tag: "Arquitectura",
+    summary: "Capa unificada de base de datos con soporte Supabase EU y respaldo en memoria, endpoints protegidos para casos y altas de clínicas, e integración del vídeo real del alineador 4D SMA en horizontal.",
+    details: [
+      {
+        area: "Backend y Persistencia",
+        items: [
+          "Capa unificada src/lib/db.ts preparada para Supabase EU REST con fallback automático en memoria.",
+          "Nuevas rutas /api/cases y /api/clinics (GET/PATCH solo admin; POST con validación de origen, rate limiting y honeypot).",
+          "Formularios de /enviar-caso, /acceso (Solicitar alta) y panel /admin conectados en vivo a las nuevas APIs.",
+        ],
+      },
+      {
+        area: "Catálogo y Soluciones",
+        items: [
+          "Integrado el vídeo real del alineador 4D SMA en agua caliente en /soluciones/digital-3d, recortado a formato horizontal 4:3 (800×600) sin bandas negras.",
+        ],
+      },
+    ],
+  },
+  {
     id: "v2.8",
     version: "v2.8",
     date: "15 Dic 2026",
