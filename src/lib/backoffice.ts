@@ -144,6 +144,24 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "v2.10",
+    version: "v2.10",
+    date: "17 Dic 2026",
+    title: "Cierre de Backend: Persistencia en Servidor de Cursos, Noticias y Tarifas (% IPC)",
+    tag: "Arquitectura",
+    summary: "Sincronización completa del panel de administración (/admin) con el servidor para publicaciones editoriales y tarifas dinámicas con % IPC y overrides.",
+    details: [
+      {
+        area: "Publicaciones y Tarifas en Servidor",
+        items: [
+          "Nueva ruta /api/posts (GET público; POST/DELETE solo admin) con sanitización anti-XSS y sincronización en vivo desde /admin.",
+          "Endpoint /api/tarifas ampliado con PATCH administrativo para persistir % IPC global y ajustes individuales de las 521 referencias.",
+          "Capa de backend completa lista para enlazar con Supabase EU y producción en el lanzamiento.",
+        ],
+      },
+    ],
+  },
+  {
     id: "v2.9",
     version: "v2.9",
     date: "16 Dic 2026",

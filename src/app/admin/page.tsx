@@ -176,8 +176,43 @@ export default function AdminPage() {
   };
 
   const savePosts = (next: BackofficePost[]) => {
+    const prevMap = new Map(posts.map((p) => [p.id, p]));
+    const nextIds = new Set(next.map((p) => p.id));
     setPosts(next);
     try { localStorage.setItem(BACKOFFICE_STORAGE_KEY, JSON.stringify(next)); } catch {}
+    for (const p of next) {
+      const prev = prevMap.get(p.id);
+      if (!prev || JSON.stringify(prev) !== JSON.stringify(p)) {
+        fetch("/api/posts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(p),
+        }).catch(() => {});
+      }
+    }
+    for (const old of posts) {
+      if (!nextIds.has(old.id)) {
+        fetch(`/api/posts?id=${encodeURIComponent(old.id)}`, { method: "DELETE" }).catch(() => {});
+      }
+    }
+  };
+
+  const syncTarifasServer = (ipcPercent?: number, overridesMap?: Record<string, string>) => {
+    const numericOverrides = overridesMap
+      ? Object.fromEntries(
+          Object.entries(overridesMap)
+            .map(([k, v]) => [k, parseFloat(String(v).replace(",", "."))])
+            .filter(([, n]) => Number.isFinite(n))
+        )
+      : undefined;
+    fetch("/api/tarifas", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...(ipcPercent !== undefined ? { ipcPercent } : {}),
+        ...(numericOverrides !== undefined ? { overrides: numericOverrides } : {}),
+      }),
+    }).catch(() => {});
   };
 
   const startNewInEditor = (kind: PostKind) => {
@@ -323,6 +358,27 @@ export default function AdminPage() {
     fetch("/api/clinics")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (d?.ok && Array.isArray(d.clinics)) setClinics(d.clinics); })
+      .catch(() => {});
+    fetch("/api/posts")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.ok && Array.isArray(d.posts) && d.posts.length > 0) setPosts(d.posts); })
+      .catch(() => {});
+    fetch("/api/tarifas")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.ok) {
+          if (typeof d.ipcPercent === "number") {
+            setIpcPct(d.ipcPercent);
+            setIpcInput(String(d.ipcPercent));
+          }
+          if (d.overrides && typeof d.overrides === "object") {
+            const mapped = Object.fromEntries(
+              Object.entries(d.overrides).map(([k, v]) => [k, String(v).replace(".", ",")])
+            );
+            if (Object.keys(mapped).length > 0) setTarifaOverrides(mapped);
+          }
+        }
+      })
       .catch(() => {});
   }, [unlocked]);
 
@@ -1227,6 +1283,7 @@ export default function AdminPage() {
                       if (Number.isNaN(val)) return;
                       setIpcPct(val);
                       try { localStorage.setItem(TARIFAS_IPC_KEY, String(val)); } catch {}
+                      syncTarifasServer(val, undefined);
                       showToast(`Tarifas actualizadas en bloque (${val > 0 ? `+${val}%` : `${val}%`}).`);
                     }}
                     className="btn btn-primary !py-2.5 !px-5 text-sm"
@@ -1239,6 +1296,7 @@ export default function AdminPage() {
                       setIpcPct(0);
                       setIpcInput("0");
                       try { localStorage.setItem(TARIFAS_IPC_KEY, "0"); } catch {}
+                      syncTarifasServer(0, undefined);
                       showToast("Tarifas restablecidas a precios base (0%).");
                     }}
                     className="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
@@ -1309,6 +1367,7 @@ export default function AdminPage() {
                                   const next = { ...tarifaOverrides, [item.name]: e.target.value };
                                   setTarifaOverrides(next);
                                   try { localStorage.setItem(TARIFAS_OVERRIDES_KEY, JSON.stringify(next)); } catch {}
+                                  syncTarifasServer(undefined, next);
                                 }}
                                 className="w-20 px-2.5 py-1 rounded-lg border border-slate-200 font-mono text-xs text-right bg-white"
                               />
@@ -1325,6 +1384,7 @@ export default function AdminPage() {
                                   delete next[item.name];
                                   setTarifaOverrides(next);
                                   try { localStorage.setItem(TARIFAS_OVERRIDES_KEY, JSON.stringify(next)); } catch {}
+                                  syncTarifasServer(undefined, next);
                                   showToast(`Precio base de "${item.name}" restablecido.`);
                                 }}
                                 className="text-[11px] text-rose-600 hover:underline"
