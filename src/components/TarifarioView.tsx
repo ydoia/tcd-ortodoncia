@@ -8,7 +8,7 @@ import { Search, Upload } from "@/components/Icons";
  * Full-width, filterable TCD Ortodoncia private tariff viewer.
  * Fetches the 521-item price list from /api/tarifas only when an HttpOnly session is active.
  */
-export default function TarifarioView() {
+export default function TarifarioView({ publicMode = false }: { publicMode?: boolean }) {
   const [categories, setCategories] = useState<TarifaCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -30,7 +30,8 @@ export default function TarifarioView() {
       if (ov) setOverrides(JSON.parse(ov));
     } catch {}
 
-    fetch("/api/tarifas")
+    const endpoint = publicMode ? "/api/catalogo" : "/api/tarifas";
+    fetch(endpoint)
       .then(async (res) => {
         if (!res.ok) throw new Error("Sesión no autorizada para ver tarifas.");
         return res.json();
@@ -38,11 +39,20 @@ export default function TarifarioView() {
       .then((data) => {
         if (data?.ok && Array.isArray(data.categories)) {
           setCategories(data.categories);
+          if (!publicMode && typeof data.ipcPercent === "number") {
+            setIpcPct(data.ipcPercent);
+          }
+          if (!publicMode && data.overrides && typeof data.overrides === "object") {
+            const mapped = Object.fromEntries(
+              Object.entries(data.overrides).map(([k, v]) => [k, String(v).replace(".", ",")])
+            );
+            if (Object.keys(mapped).length > 0) setOverrides((prev) => ({ ...prev, ...mapped }));
+          }
         }
       })
-      .catch((err) => setAuthError(err.message || "Error cargando tarifas."))
+      .catch((err) => setAuthError(err.message || "Error cargando catálogo."))
       .finally(() => setLoading(false));
-  }, []);
+  }, [publicMode]);
 
   const totalCount = useMemo(
     () => categories.reduce((sum, c) => sum + c.groups.reduce((s, g) => s + g.items.length, 0), 0),
@@ -110,8 +120,10 @@ export default function TarifarioView() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-graphite/10">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber">Tarifario oficial para clínicas</p>
-            {ipcPct !== 0 && (
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber">
+              {publicMode ? "Catálogo oficial de aparatología" : "Tarifario oficial para clínicas"}
+            </p>
+            {!publicMode && ipcPct !== 0 && (
               <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold ring-1 ring-emerald-200">
                 Ajuste IPC {ipcPct > 0 ? `+${ipcPct}%` : `${ipcPct}%`}
               </span>
@@ -250,7 +262,13 @@ export default function TarifarioView() {
                             >
                               <span className="text-sm text-graphite/85">{it.name}</span>
                               <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                                <span className="font-mono font-bold text-sm text-graphite">{applyPriceDelta(overrides[it.name] ?? it.price, ipcPct)} €</span>
+                                {publicMode ? (
+                                  <Link href="/acceso?modo=alta" className="text-xs text-graphite/50 hover:text-graphite underline">
+                                    Ver tarifa clínica
+                                  </Link>
+                                ) : (
+                                  <span className="font-mono font-bold text-sm text-graphite">{applyPriceDelta(overrides[it.name] ?? it.price, ipcPct)} €</span>
+                                )}
                                 <Link
                                   href={`/enviar-caso?aparato=${encodeURIComponent(it.name)}`}
                                   className="inline-flex items-center gap-1 text-xs font-semibold text-graphite bg-amber/20 hover:bg-amber px-2.5 py-1 rounded-full transition-colors"

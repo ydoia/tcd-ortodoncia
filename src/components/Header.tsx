@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import Logo from "./Logo";
+import LanguageSelector from "./LanguageSelector";
 import { SOLUTIONS, LABS } from "@/lib/data";
 import { Arrow, Lock, Menu, X, Phone, Upload } from "./Icons";
 
@@ -44,7 +45,10 @@ export default function Header() {
               </a>
             ))}
           </div>
-          <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />Portes gratis Península y Canarias en pedidos +50 €</span>
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />Portes gratis Península y Canarias en pedidos +50 €</span>
+            <LanguageSelector />
+          </div>
         </div>
       </div>
 
@@ -74,7 +78,10 @@ export default function Header() {
             <Link href="/acceso" className="btn btn-ghost-dark !py-2.5 !px-4 text-sm"><Lock className="w-4 h-4" />Acceso clínicas</Link>
             <Link href="/enviar-caso" className="btn btn-primary !py-2.5 !px-5 text-sm">Enviar caso<Arrow /></Link>
           </div>
-          <button onClick={() => setOpen(true)} className="lg:hidden text-white p-2 -mr-2" aria-label="Abrir menú"><Menu /></button>
+          <div className="flex lg:hidden items-center gap-2">
+            <LanguageSelector compact />
+            <button onClick={() => setOpen(true)} className="text-white p-2 -mr-2" aria-label="Abrir menú"><Menu /></button>
+          </div>
         </div>
 
         {/* Mega menu */}

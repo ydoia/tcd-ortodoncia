@@ -126,3 +126,26 @@ create policy "tarifas_overrides_admin_write" on public.tarifas_overrides
 -- Auditoría: solo admin lee
 create policy "audit_admin_read" on public.audit_logs
   for select using (public.is_admin());
+
+-- 5. Cursos y Noticias (Backoffice editorial)
+create table if not exists public.posts (
+  id text primary key,
+  kind text not null check (kind in ('course', 'news')),
+  tag text not null default 'Novedad',
+  date text not null default 'Hoy',
+  title text not null,
+  slug text not null unique,
+  meta_title text,
+  meta_desc text,
+  html text not null default '',
+  image text,
+  status text not null default 'published' check (status in ('published', 'draft', 'trash')),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.posts enable row level security;
+
+create policy "posts_public_read" on public.posts
+  for select using (status = 'published' or public.is_admin());
+create policy "posts_admin_all" on public.posts
+  for all using (public.is_admin());

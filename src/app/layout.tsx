@@ -14,7 +14,10 @@ export const metadata: Metadata = {
   title: { default: "TCD Ortodoncia · Laboratorio de ortodoncia, apnea y ortodoncia digital 3D", template: "%s · TCD Ortodoncia" },
   description:
     "Laboratorio de ortodoncia en Santander y Las Palmas. Aparatología, apnea (D.A.M.A. TCD® patentado), cementado indirecto y directo 3D, MARPE y ortodoncia digital. 8 h de producción y portes gratis.",
-  robots: { index: false, follow: false }, // demo: no indexar
+  robots:
+    process.env.NEXT_PUBLIC_ALLOW_INDEX === "true"
+      ? { index: true, follow: true }
+      : { index: false, follow: false }, // demo: no indexar hasta activar NEXT_PUBLIC_ALLOW_INDEX=true
   openGraph: { title: "TCD Ortodoncia", description: "Precisión digital. Entregas en 8 horas.", images: ["/assets/tcd/IBT-02.jpg"], locale: "es_ES", type: "website" },
 };
 

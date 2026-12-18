@@ -13,6 +13,7 @@ export interface SessionPayload {
   name: string;
   role: "admin" | "clinic";
   lab?: "santander" | "las-palmas";
+  approved?: boolean;
   exp: number;
 }
 

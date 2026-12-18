@@ -262,22 +262,23 @@ export async function getTarifasConfig(): Promise<{ ipcPercent: number; override
   if (isSupabaseConfigured()) {
     try {
       const [settingsRes, overridesRes] = await Promise.all([
-        sbFetch("tarifas_settings?id=eq.1&select=ipc_percent"),
-        sbFetch("tarifas_overrides?select=code,custom_price"),
+        sbFetch("tarifas_settings?id=eq.1&select=ipc_pct"),
+        sbFetch("tarifas_overrides?select=product_name,base_price"),
       ]);
       const next = { ...memoryTarifasConfig, overrides: { ...memoryTarifasConfig.overrides } };
       if (settingsRes.ok) {
         const sRows = await settingsRes.json();
-        if (Array.isArray(sRows) && sRows[0]?.ipc_percent !== undefined) {
-          next.ipcPercent = Number(sRows[0].ipc_percent) || 0;
+        if (Array.isArray(sRows) && sRows[0]?.ipc_pct !== undefined) {
+          next.ipcPercent = Number(sRows[0].ipc_pct) || 0;
         }
       }
       if (overridesRes.ok) {
         const oRows = await overridesRes.json();
         if (Array.isArray(oRows)) {
           for (const row of oRows) {
-            if (row.code && typeof row.custom_price === "number") {
-              next.overrides[row.code] = row.custom_price;
+            const parsed = parseFloat(String(row.base_price ?? "").replace(",", "."));
+            if (row.product_name && Number.isFinite(parsed)) {
+              next.overrides[row.product_name] = parsed;
             }
           }
         }
@@ -299,7 +300,7 @@ export async function saveTarifasConfig(patch: {
         await sbFetch("tarifas_settings", {
           method: "POST",
           headers: { Prefer: "resolution=merge-duplicates,return=representation" },
-          body: JSON.stringify({ id: 1, ipc_percent: patch.ipcPercent, updated_at: new Date().toISOString() }),
+          body: JSON.stringify({ id: 1, ipc_pct: patch.ipcPercent, updated_at: new Date().toISOString() }),
         });
       } catch {}
     }
@@ -308,9 +309,9 @@ export async function saveTarifasConfig(patch: {
     memoryTarifasConfig.overrides = { ...patch.overrides };
     if (isSupabaseConfigured()) {
       try {
-        const entries = Object.entries(patch.overrides).map(([code, custom_price]) => ({
-          code,
-          custom_price,
+        const entries = Object.entries(patch.overrides).map(([product_name, val]) => ({
+          product_name,
+          base_price: String(val),
           updated_at: new Date().toISOString(),
         }));
         if (entries.length > 0) {

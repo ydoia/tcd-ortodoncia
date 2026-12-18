@@ -52,22 +52,21 @@ export async function POST(req: NextRequest) {
   }
 
   let name = cleanEmail.split("@")[0] || "Clínica";
+  let approved = true;
   if (requestedRole === "admin") {
     const match = ADMIN_ACCOUNTS.find((a) => a.email === cleanEmail && a.pass === cleanPass);
     if (!match) {
       return NextResponse.json({ ok: false, error: "Credenciales de administrador incorrectas." }, { status: 401 });
     }
     name = match.name;
+    approved = true;
   } else {
     const clinic = await findClinicByEmail(cleanEmail);
     if (clinic) {
-      if (!clinic.approved) {
-        return NextResponse.json(
-          { ok: false, error: "Tu clínica está pendiente de validación por TCD Ortodoncia." },
-          { status: 403 }
-        );
-      }
+      approved = Boolean(clinic.approved);
       name = clinic.doctor || clinic.clinic || name;
+    } else {
+      approved = false;
     }
   }
 
@@ -78,9 +77,10 @@ export async function POST(req: NextRequest) {
     name,
     role: requestedRole,
     lab: body.lab === "las-palmas" ? "las-palmas" : "santander",
+    approved,
   });
 
-  const res = NextResponse.json({ ok: true, role: requestedRole, email: cleanEmail, name });
+  const res = NextResponse.json({ ok: true, role: requestedRole, email: cleanEmail, name, approved });
   res.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",

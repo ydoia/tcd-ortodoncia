@@ -17,6 +17,10 @@ function PortalContent() {
   const [clinicPass, setClinicPass] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loggedIn, setLoggedIn] = useState(false);
+  const [isApproved, setIsApproved] = useState(false);
+  const [showTariffDisclaimer, setShowTariffDisclaimer] = useState(false);
+  const [tariffRequestSent, setTariffRequestSent] = useState(false);
+  const [occupation, setOccupation] = useState("Ortodoncista");
   const [registered, setRegistered] = useState(false);
 
   useEffect(() => {
@@ -26,6 +30,7 @@ function PortalContent() {
         if (data?.authenticated && data.user?.email) {
           setClinicEmail(data.user.email);
           if (data.user.lab === "santander" || data.user.lab === "las-palmas") setSelectedCity(data.user.lab);
+          setIsApproved(data.user.role === "admin" || data.user.approved !== false);
           setLoggedIn(true);
         }
       })
@@ -48,13 +53,33 @@ function PortalContent() {
         return;
       }
       setClinicEmail(email);
+      setIsApproved(data.role === "admin" || data.approved !== false);
+      setShowTariffDisclaimer(false);
+      setTariffRequestSent(false);
       setLoggedIn(true);
       try {
-        sessionStorage.setItem(CLINIC_SESSION_KEY, JSON.stringify({ email, city: selectedCity }));
+        sessionStorage.setItem(CLINIC_SESSION_KEY, JSON.stringify({ email, city: selectedCity, approved: data.approved !== false }));
       } catch {}
     } catch {
       setLoginError("Error de conexión al iniciar sesión.");
     }
+  };
+
+  const handleRequestTariffs = async () => {
+    try {
+      await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: clinicEmail,
+          clinic: clinicEmail,
+          email: clinicEmail,
+          lab: selectedCity,
+          message: `Solicitud de acceso a tarifas privadas desde el Área de Clínicas.\nCorreo: ${clinicEmail}\nLaboratorio: TCD ${selectedCity === "las-palmas" ? "Las Palmas" : "Santander"}.`,
+        }),
+      });
+    } catch {}
+    setTariffRequestSent(true);
   };
 
   const handleClinicLogout = async () => {
@@ -166,7 +191,11 @@ function PortalContent() {
                     <div>
                       <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Sesión clínica activa</p>
                       <h3 className="font-display text-2xl leading-tight">{clinicEmail}</h3>
-                      <p className="text-graphite/60 text-xs mt-0.5">Tarifas privadas desbloqueadas · TCD {activeLab.city}</p>
+                      <p className="text-graphite/60 text-xs mt-0.5">
+                        {isApproved
+                          ? `Tarifas privadas desbloqueadas · TCD ${activeLab.city}`
+                          : `Cuenta registrada · TCD ${activeLab.city} (tarifas pendientes de aprobación)`}
+                      </p>
                     </div>
                   </div>
                   <button
@@ -179,16 +208,50 @@ function PortalContent() {
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-3 pt-2">
-                  <Link href="/catalogo#tarifas" className="btn btn-primary justify-center text-sm">
-                    Ver tarifas en Catálogo<Arrow />
-                  </Link>
+                  {isApproved ? (
+                    <Link href="/catalogo#tarifas" className="btn btn-primary justify-center text-sm">
+                      Ver tarifas en Catálogo<Arrow />
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowTariffDisclaimer(true)}
+                      className="btn btn-primary justify-center text-sm"
+                    >
+                      <Lock className="w-4 h-4" />Ver tarifas
+                    </button>
+                  )}
                   <Link href="/enviar-caso" className="btn bg-bone hover:bg-graphite hover:text-white text-graphite justify-center text-sm">
                     <Upload className="w-4 h-4" />Enviar caso STL
                   </Link>
                 </div>
-                <p className="text-xs text-graphite/55">
-                  También tienes el tarifario completo desplegado justo debajo o en la sección <strong>Catálogo</strong> mientras tu sesión siga abierta.
-                </p>
+
+                {!isApproved && showTariffDisclaimer && (
+                  <div className="rounded-2xl bg-amber/10 border border-amber/40 p-5 space-y-3">
+                    <p className="text-sm text-graphite font-medium">
+                      Un administrador revisará sus datos y recibirá un email cuando esté aprobada su solicitud.
+                    </p>
+                    {tariffRequestSent ? (
+                      <p className="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
+                        <Check className="w-4 h-4" />Solicitud enviada a TCD Ortodoncia. Te avisaremos por email en cuanto quede validada.
+                      </p>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleRequestTariffs}
+                        className="btn btn-primary !py-2 !px-4 text-xs"
+                      >
+                        Enviar solicitud<Arrow />
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {isApproved && (
+                  <p className="text-xs text-graphite/55">
+                    También tienes el tarifario completo desplegado justo debajo o en la sección <strong>Catálogo</strong> mientras tu sesión siga abierta.
+                  </p>
+                )}
               </div>
             ) : (
               <form onSubmit={handleClinicLogin} className="space-y-5">
@@ -250,17 +313,39 @@ function PortalContent() {
                   e.preventDefault();
                   const form = e.currentTarget;
                   const data = new FormData(form);
+                  const firstName = String(data.get("firstName") || "").trim();
+                  const lastName = String(data.get("lastName") || "").trim();
+                  const doctorFull = `${firstName} ${lastName}`.trim();
+                  const occ = occupation === "Otros" ? `Otros: ${String(data.get("occupationOther") || "").trim()}` : occupation;
+                  const profile = {
+                    clinic: String(data.get("clinic") || "").trim(),
+                    doctor: doctorFull,
+                    firstName,
+                    lastName,
+                    occupation: occ,
+                    address: String(data.get("address") || "").trim(),
+                    postalCode: String(data.get("postalCode") || "").trim(),
+                    city: String(data.get("city") || "").trim(),
+                    province: String(data.get("province") || "").trim(),
+                    phone: String(data.get("phone") || "").trim(),
+                    colegiado: String(data.get("colegiado") || "").trim(),
+                    email: String(data.get("email") || "").trim(),
+                    lab: selectedCity,
+                  };
+                  try {
+                    localStorage.setItem("tcd_clinic_profile_v1", JSON.stringify(profile));
+                  } catch {}
                   try {
                     await fetch("/api/clinics", {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({
                         website: String(data.get("website") || ""),
-                        clinic: String(data.get("clinic") || ""),
-                        doctor: String(data.get("doctor") || ""),
-                        dni: String(data.get("dni") || ""),
-                        colegiado: String(data.get("colegiado") || ""),
-                        email: String(data.get("email") || ""),
+                        clinic: profile.clinic || doctorFull,
+                        doctor: doctorFull,
+                        dni: occ,
+                        colegiado: profile.colegiado,
+                        email: profile.email,
                         lab: selectedCity,
                       }),
                     });
@@ -272,15 +357,40 @@ function PortalContent() {
                 <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
                 <div>
                   <h3 className="font-display text-2xl">Registro de nueva clínica</h3>
-                  <p className="text-graphite/60 text-sm mt-1">Exclusivo para profesionales odontólogos. Las tarifas se desbloquean tras validación del administrador.</p>
+                  <p className="text-graphite/60 text-sm mt-1">Exclusivo para profesionales. Las tarifas se desbloquean tras validación del administrador.</p>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-4">
-                  <div><label className="block text-xs font-semibold mb-1">Clínica dental *</label><input required name="clinic" className="input" placeholder="Nombre de la clínica" /></div>
-                  <div><label className="block text-xs font-semibold mb-1">Doctor/a responsable *</label><input required name="doctor" className="input" placeholder="Dr. / Dra. ..." /></div>
-                  <div><label className="block text-xs font-semibold mb-1">DNI / NIF *</label><input required name="dni" className="input" placeholder="12345678A" /></div>
-                  <div><label className="block text-xs font-semibold mb-1">Nº de colegiado *</label><input required name="colegiado" className="input" placeholder="Ej. 39001234" /></div>
-                  <div><label className="block text-xs font-semibold mb-1">Correo profesional *</label><input required name="email" type="email" className="input" placeholder="doctor@clinica.com" /></div>
+                  <div><label className="block text-xs font-semibold mb-1">Nombre *</label><input required name="firstName" className="input" placeholder="Nombre" /></div>
+                  <div><label className="block text-xs font-semibold mb-1">Apellidos *</label><input required name="lastName" className="input" placeholder="Apellidos" /></div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold mb-1">Ocupación *</label>
+                    <select
+                      name="occupation"
+                      value={occupation}
+                      onChange={(e) => setOccupation(e.target.value)}
+                      className="input"
+                    >
+                      <option value="Ortodoncista">Ortodoncista</option>
+                      <option value="Odontólogo">Odontólogo</option>
+                      <option value="Neumólogo">Neumólogo</option>
+                      <option value="Cirujano maxilofacial">Cirujano maxilofacial</option>
+                      <option value="Otros">Otros (especificar)</option>
+                    </select>
+                  </div>
+                  {occupation === "Otros" && (
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-semibold mb-1">Especificar ocupación *</label>
+                      <input required name="occupationOther" className="input" placeholder="Indica tu especialidad u ocupación" />
+                    </div>
+                  )}
+                  <div className="sm:col-span-2"><label className="block text-xs font-semibold mb-1">Nombre de la clínica *</label><input required name="clinic" className="input" placeholder="Nombre de la clínica dental" /></div>
+                  <div className="sm:col-span-2"><label className="block text-xs font-semibold mb-1">Dirección *</label><input required name="address" className="input" placeholder="Calle, número, piso..." /></div>
+                  <div><label className="block text-xs font-semibold mb-1">Código postal *</label><input required name="postalCode" className="input" placeholder="39001" /></div>
+                  <div><label className="block text-xs font-semibold mb-1">Ciudad *</label><input required name="city" className="input" placeholder="Santander" /></div>
+                  <div><label className="block text-xs font-semibold mb-1">Provincia *</label><input required name="province" className="input" placeholder="Cantabria" /></div>
                   <div><label className="block text-xs font-semibold mb-1">Teléfono *</label><input required name="phone" type="tel" className="input" placeholder="+34 600 000 000" /></div>
+                  <div><label className="block text-xs font-semibold mb-1">Número de colegiado *</label><input required name="colegiado" className="input" placeholder="Ej. 39001234" /></div>
+                  <div><label className="block text-xs font-semibold mb-1">Correo profesional *</label><input required name="email" type="email" className="input" placeholder="doctor@clinica.com" /></div>
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold mb-1">Laboratorio asignado</label>
                     <select value={selectedCity} onChange={(e) => setSelectedCity(e.target.value as "santander" | "las-palmas")} className="input">
@@ -313,8 +423,8 @@ function PortalContent() {
         </aside>
       </div>
 
-      {/* Tarifario completo a ancho completo cuando la clínica ha iniciado sesión */}
-      {loggedIn && <TarifarioView />}
+      {/* Tarifario completo a ancho completo solo cuando la clínica está aprobada */}
+      {loggedIn && isApproved && <TarifarioView />}
     </div>
   );
 }

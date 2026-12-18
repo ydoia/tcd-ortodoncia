@@ -47,9 +47,6 @@ export default function FlujoDigitalPage() {
             <div>
               <p className="tag text-titanium">Compatibilidad total</p>
               <h2 className="font-display text-3xl mt-3">Marcas y sistemas con los que trabajamos a diario</h2>
-              <p className="text-graphite/60 text-sm mt-3">
-                Puedes enviarnos los modelos por tu canal habitual (3Shape Communicate, MyiTero, Medit Link, Sirona Connect…) o subir los archivos directamente en nuestra web.
-              </p>
               <ul className="mt-5 space-y-2 text-sm text-graphite/75">
                 {[
                   "Cubeta especial para brackets 3M con APC Flash-Free",

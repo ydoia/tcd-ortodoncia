@@ -6,7 +6,7 @@ import { SESSION_COOKIE_NAME, isValidOrigin, verifySession } from "@/lib/securit
 export async function GET(req: NextRequest) {
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = verifySession(token);
-  if (!session) {
+  if (!session || (session.role !== "admin" && session.approved === false)) {
     return NextResponse.json(
       { ok: false, error: "Acceso restringido a clínicas autorizadas y administradores." },
       { status: 401 }

@@ -44,6 +44,15 @@ export default function FormacionDetailPage() {
         if (found) setPost(found);
       }
     } catch {}
+    fetch("/api/posts")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.ok && Array.isArray(d.posts)) {
+          const found = d.posts.find((p: BackofficePost) => (p.slug || toSlug(p.title)) === slugParam);
+          if (found) setPost(found);
+        }
+      })
+      .catch(() => {});
   }, [slugParam]);
 
   if (!post) {

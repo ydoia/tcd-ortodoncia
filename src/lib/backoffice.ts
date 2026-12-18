@@ -144,6 +144,45 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "v2.11",
+    version: "v2.11",
+    date: "18 Dic 2026",
+    title: "Cierre Pre-Lanzamiento + Modificaciones Integrales Web TCD",
+    tag: "Lanzamiento",
+    summary: "Selector de idiomas con banderas, catálogo público unificado sin precios, alta ampliada + solicitud de tarifas, favoritas y hoja A4 en /enviar-caso, y diagnóstico pre-lanzamiento (/api/health).",
+    details: [
+      {
+        area: "Barra Superior, Flujo Digital y Catálogo",
+        items: [
+          "Selector de idiomas con banderas en la barra superior (traducción automática limpia a múltiples idiomas).",
+          "Catálogo público (/catalogo) unificado con el mismo acordeón de 521 referencias y botón Prescribir, ocultando precios hasta aprobación (/api/catalogo).",
+          "Retirado el texto temporal de canales externos en /flujo-digital.",
+        ],
+      },
+      {
+        area: "Acceso Clínicas y Solicitar Alta (/acceso)",
+        items: [
+          "Disclaimer oficial y botón «Enviar solicitud» al pulsar Ver tarifas cuando la clínica aún no está aprobada por administración.",
+          "Formulario de Solicitar alta ampliado con Nombre, Apellidos, Ocupación (desplegable + Otros), Dirección, CP, Ciudad, Provincia, Teléfono y Nº de colegiado.",
+        ],
+      },
+      {
+        area: "Enviar Caso Digital y Hoja de Trabajo A4 (/enviar-caso)",
+        items: [
+          "Paso 2: autorrelleno automático desde el alta, campo Dirección editable, fecha de envío al laboratorio sin días pasados, y botones «+ Añadir a favoritas» y «★ Favoritas».",
+          "Paso 3: campos «Otros aparatos» y «Comentario de pedido», nuevos ejemplos en Preferencias fijas y Observaciones de gestión, botón × para eliminar archivos y eliminación del botón NAS.",
+          "Hoja resumen imprimible optimizada al formato compacto de hoja de trabajo en 1 DIN A4.",
+        ],
+      },
+      {
+        area: "Pre-Lanzamiento y Sincronización Final",
+        items: [
+          "Endpoint /api/health (solo admin), interruptor SEO NEXT_PUBLIC_ALLOW_INDEX, /formacion conectado a /api/posts y supabase/schema.sql alineado con src/lib/db.ts.",
+        ],
+      },
+    ],
+  },
+  {
     id: "v2.10",
     version: "v2.10",
     date: "17 Dic 2026",

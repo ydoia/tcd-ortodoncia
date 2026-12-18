@@ -38,6 +38,12 @@ export default function FormacionPage() {
         if (Array.isArray(parsed) && parsed.length > 0) setPosts(parsed);
       }
     } catch {}
+    fetch("/api/posts")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.ok && Array.isArray(d.posts) && d.posts.length > 0) setPosts(d.posts);
+      })
+      .catch(() => {});
   }, []);
 
   const published = posts.filter((p) => p.status === "published");

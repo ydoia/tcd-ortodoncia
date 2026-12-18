@@ -82,11 +82,27 @@ function WizardContent() {
   const [pickupCity, setPickupCity] = useState<"santander" | "las-palmas">("santander");
 
   // Datos clínica (Paso 2)
+  const todayIso = new Date().toISOString().slice(0, 10);
   const [clinic, setClinic] = useState("");
   const [doctor, setDoctor] = useState("");
+  const [address, setAddress] = useState("");
   const [colegiado, setColegiado] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [sendDate, setSendDate] = useState(todayIso);
+
+  type FavoriteClinic = {
+    id: string;
+    clinic: string;
+    doctor: string;
+    address: string;
+    phone: string;
+    email: string;
+    colegiado: string;
+  };
+  const [favorites, setFavorites] = useState<FavoriteClinic[]>([]);
+  const [showFavorites, setShowFavorites] = useState(false);
+  const [favMessage, setFavMessage] = useState<string | null>(null);
 
   // Datos paciente, prescripción y archivos (Paso 3)
   const [patient, setPatient] = useState("");
@@ -94,9 +110,9 @@ function WizardContent() {
   const [filledBy, setFilledBy] = useState("");
   const [family, setFamily] = useState<string>("MARPE");
   const [selectedChecks, setSelectedChecks] = useState<string[]>([]);
+  const [otherAppliances, setOtherAppliances] = useState<string>(initialProduct || "");
+  const [orderComment, setOrderComment] = useState<string>("");
   const [doctorPrefs, setDoctorPrefs] = useState("");
-  const [product, setProduct] = useState<string>(initialProduct || PRODUCTS[0].name);
-  const [format, setFormat] = useState<string>("STL / PLY / OBJ (Escaneado intraoral)");
   const [files, setFiles] = useState<string[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
@@ -107,30 +123,82 @@ function WizardContent() {
     setSelectedChecks((prev) => (prev.includes(opt) ? prev.filter((x) => x !== opt) : [...prev, opt]));
   };
 
-  // Autorellenar datos de clínica si hay sesión abierta
+  // Autorellenar datos de clínica desde perfil registrado + sesión + cargar favoritas
   useEffect(() => {
     try {
+      const profileRaw = localStorage.getItem("tcd_clinic_profile_v1");
+      if (profileRaw) {
+        const p = JSON.parse(profileRaw);
+        if (p?.clinic) setClinic(p.clinic);
+        if (p?.doctor) setDoctor(p.doctor);
+        const fullAddr = [p?.address, p?.postalCode, p?.city, p?.province].filter(Boolean).join(", ");
+        if (fullAddr) setAddress(fullAddr);
+        if (p?.phone) setPhone(p.phone);
+        if (p?.email) setEmail(p.email);
+        if (p?.colegiado) setColegiado(p.colegiado);
+        if (p?.lab === "santander" || p?.lab === "las-palmas") setLab(p.lab);
+      }
       const saved = sessionStorage.getItem(CLINIC_SESSION_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed?.email) setEmail(parsed.email);
+        if (parsed?.email) setEmail((prev) => prev || parsed.email);
         if (parsed?.city === "santander" || parsed?.city === "las-palmas") setLab(parsed.city);
+      }
+      const favRaw = localStorage.getItem("tcd_favorite_clinics_v1");
+      if (favRaw) {
+        const parsedFavs = JSON.parse(favRaw);
+        if (Array.isArray(parsedFavs)) setFavorites(parsedFavs);
       }
     } catch {}
   }, []);
+
+  const addCurrentToFavorites = () => {
+    if (!clinic.trim()) {
+      setFavMessage("Escribe primero el nombre de la clínica para guardarla.");
+      setTimeout(() => setFavMessage(null), 2500);
+      return;
+    }
+    const entry: FavoriteClinic = {
+      id: `fav-${Date.now()}`,
+      clinic: clinic.trim(),
+      doctor: doctor.trim(),
+      address: address.trim(),
+      phone: phone.trim(),
+      email: email.trim(),
+      colegiado: colegiado.trim(),
+    };
+    const next = [entry, ...favorites.filter((f) => f.clinic.toLowerCase() !== entry.clinic.toLowerCase())];
+    setFavorites(next);
+    try {
+      localStorage.setItem("tcd_favorite_clinics_v1", JSON.stringify(next));
+    } catch {}
+    setFavMessage(`"${entry.clinic}" añadida a favoritas.`);
+    setTimeout(() => setFavMessage(null), 2500);
+  };
+
+  const applyFavorite = (fav: FavoriteClinic) => {
+    setClinic(fav.clinic);
+    setDoctor(fav.doctor);
+    setAddress(fav.address);
+    setPhone(fav.phone);
+    setEmail(fav.email);
+    setColegiado(fav.colegiado);
+    setShowFavorites(false);
+  };
+
+  const removeFavorite = (id: string) => {
+    const next = favorites.filter((f) => f.id !== id);
+    setFavorites(next);
+    try {
+      localStorage.setItem("tcd_favorite_clinics_v1", JSON.stringify(next));
+    } catch {}
+  };
 
   const selectedLab = LABS.find((l) => l.id === lab) || LABS[0];
   const pickupLab = LABS.find((l) => l.id === pickupCity) || LABS[0];
   const pickupLabel = `TCD ${pickupLab.city}`;
 
-  const selectedProdInfo = PRODUCTS.find((p) => p.name === product);
-  const reqFilesHint = selectedProdInfo
-    ? selectedProdInfo.cat === "Apnea"
-      ? "Requerido para Apnea: Escaneado superior e inferior + registro de avance mandibular."
-      : selectedProdInfo.file.includes("DICOM")
-      ? "Requerido para Microimplantes / MARPE: Escaneado STL + TAC/CBCT en formato DICOM + fotografías."
-      : `Requerido para ${selectedProdInfo.cat}: ${selectedProdInfo.file} (arcada superior, inferior y mordida).`
-    : "Arcada superior, inferior, mordida y CBCT/DICOM si aplica.";
+  const reqFilesHint = "Arcada superior, inferior, mordida, fotografías y CBCT/DICOM si aplica.";
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
@@ -154,49 +222,91 @@ function WizardContent() {
   };
 
   if (submitted) {
+    const summaryProduct = otherAppliances.trim() || family;
     const emailSubject = encodeURIComponent(`Nuevo caso digital · ${patient || "Paciente"} · ${clinic || doctor}`);
     const emailBody = encodeURIComponent(
-      `Laboratorio: TCD ${selectedLab.city}\nClínica: ${clinic}\nDoctor/a: ${doctor}${colegiado ? ` (Col. ${colegiado})` : ""}\nTeléfono: ${phone}\nEmail: ${email}\nPaciente / ID: ${patient}\nFecha entrega deseada: ${deliveryDate || "A confirmar"}\nRellenado por: ${filledBy}\nFamilia: ${family}\nOpciones marcadas: ${selectedChecks.join(", ") || "Ninguna"}\nAparato: ${product}\nFormato: ${format}\nArchivos: ${files.join(", ") || "Adjuntos en plataforma"}\nPreferencias fijas: ${doctorPrefs || "-"}\nObservaciones: ${notes}`
+      `Laboratorio: TCD ${selectedLab.city}\nFecha envío: ${sendDate}\nFecha entrega deseada: ${deliveryDate || "A confirmar"}\nClínica: ${clinic}\nDirección: ${address}\nDoctor/a: ${doctor}${colegiado ? ` (Col. ${colegiado})` : ""}\nTeléfono: ${phone}\nEmail: ${email}\nPaciente / ID: ${patient}\nRellenado por: ${filledBy}\nFamilia: ${family}\nOpciones marcadas: ${selectedChecks.join(", ") || "Ninguna"}\nOtros aparatos: ${otherAppliances || "-"}\nComentario de pedido: ${orderComment || "-"}\nPreferencias fijas: ${doctorPrefs || "-"}\nObservaciones de gestión: ${notes || "-"}\nArchivos: ${files.join(", ") || "Adjuntos en plataforma"}`
     );
 
     return (
-      <div className="bg-white rounded-[28px] p-8 lg:p-12 ring-1 ring-black/5 max-w-3xl mx-auto text-center">
-        <span className="w-16 h-16 rounded-2xl bg-emerald-500 text-white grid place-items-center mx-auto">
-          <Check className="w-8 h-8" />
-        </span>
-        <p className="tag text-titanium justify-center mt-6">Prescripción registrada</p>
-        <h2 className="font-display text-3xl lg:text-4xl mt-3">Hemos recibido tu caso</h2>
-        <p className="text-graphite/60 mt-3 max-w-md mx-auto">
-          El equipo de <strong>TCD {selectedLab.city}</strong> ({selectedLab.email}) revisará la prescripción de <strong>{patient || "tu paciente"}</strong> y confirmará el plazo con <strong>{clinic || "tu clínica"}</strong>.
-        </p>
-        <div className="mt-8 bg-bone rounded-2xl p-5 text-left text-sm space-y-2">
-          <div className="flex justify-between gap-4"><span className="text-graphite/50">Laboratorio destino:</span><span className="font-medium text-right">TCD {selectedLab.city}</span></div>
-          <div className="flex justify-between gap-4"><span className="text-graphite/50">Clínica / Doctor:</span><span className="font-medium text-right">{clinic} · {doctor}{colegiado ? ` (Col. ${colegiado})` : ""}</span></div>
-          <div className="flex justify-between gap-4"><span className="text-graphite/50">Paciente / ID:</span><span className="font-medium text-right">{patient}</span></div>
-          <div className="flex justify-between gap-4"><span className="text-graphite/50">Prescripción:</span><span className="font-medium text-right">{family} · {product}</span></div>
-          {selectedChecks.length > 0 && (
-            <div className="flex justify-between gap-4"><span className="text-graphite/50">Opciones marcadas:</span><span className="font-medium text-right">{selectedChecks.join(", ")}</span></div>
+      <div className="bg-white rounded-[28px] p-6 sm:p-10 ring-1 ring-black/5 max-w-3xl mx-auto print:rounded-none print:ring-0 print:p-0 print:max-w-none print:text-[11px] print:leading-tight">
+        <div className="text-center print:hidden">
+          <span className="w-14 h-14 rounded-2xl bg-emerald-500 text-white grid place-items-center mx-auto">
+            <Check className="w-7 h-7" />
+          </span>
+          <p className="tag text-titanium justify-center mt-4">Prescripción registrada</p>
+          <h2 className="font-display text-3xl mt-2">Hemos recibido tu caso</h2>
+          <p className="text-graphite/60 mt-2 text-sm max-w-md mx-auto">
+            El equipo de <strong>TCD {selectedLab.city}</strong> ({selectedLab.email}) revisará la prescripción de <strong>{patient || "tu paciente"}</strong> y confirmará el plazo con <strong>{clinic || "tu clínica"}</strong>.
+          </p>
+        </div>
+
+        {/* Hoja resumen imprimible compacta estilo gaveta DIN A4 */}
+        <div className="mt-6 print:mt-0 border border-graphite/15 rounded-2xl print:rounded-none p-5 print:p-4 text-left space-y-3 print:space-y-2">
+          <div className="flex items-center justify-between border-b-2 border-graphite pb-2.5">
+            <div>
+              <p className="font-display font-bold text-lg print:text-base tracking-tight">TCD ORTODONCIA · HOJA DE TRABAJO</p>
+              <p className="text-xs text-graphite/60">Laboratorio destino: <strong>TCD {selectedLab.city}</strong> ({selectedLab.phone})</p>
+            </div>
+            <div className="text-right text-xs">
+              <p><strong>Envío:</strong> {sendDate}</p>
+              <p><strong>Entrega clínica:</strong> {deliveryDate || "Por confirmar"}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs border-b border-graphite/10 pb-2.5">
+            <div><span className="text-graphite/55">Clínica:</span> <strong>{clinic || "—"}</strong></div>
+            <div><span className="text-graphite/55">Doctor/a:</span> <strong>{doctor || "—"}{colegiado ? ` (Col. ${colegiado})` : ""}</strong></div>
+            <div className="col-span-2"><span className="text-graphite/55">Dirección entrega:</span> <strong>{address || "—"}</strong></div>
+            <div><span className="text-graphite/55">Teléfono contacto:</span> <strong>{phone || "—"}</strong></div>
+            <div><span className="text-graphite/55">Email:</span> <strong>{email || "—"}</strong></div>
+            <div><span className="text-graphite/55">Paciente / ID:</span> <strong className="uppercase">{patient || "—"}</strong></div>
+            <div><span className="text-graphite/55">Rellenado por:</span> <strong>{filledBy || "—"}</strong></div>
+          </div>
+
+          <div className="space-y-1.5 text-xs border-b border-graphite/10 pb-2.5">
+            <div><span className="text-graphite/55">Familia de prescripción:</span> <strong>{family}</strong></div>
+            {selectedChecks.length > 0 && (
+              <div><span className="text-graphite/55">Opciones marcadas:</span> <strong>{selectedChecks.join(" · ")}</strong></div>
+            )}
+            {otherAppliances.trim() && (
+              <div><span className="text-graphite/55">Otros aparatos:</span> <strong>{otherAppliances}</strong></div>
+            )}
+          </div>
+
+          {orderComment.trim() && (
+            <div className="text-xs border-b border-graphite/10 pb-2.5">
+              <p className="text-graphite/55 font-semibold uppercase text-[10px] mb-0.5">Comentario de pedido</p>
+              <p className="whitespace-pre-wrap text-graphite">{orderComment}</p>
+            </div>
           )}
-          {deliveryDate && (
-            <div className="flex justify-between gap-4"><span className="text-graphite/50">Entrega deseada:</span><span className="font-medium text-right">{deliveryDate}</span></div>
-          )}
-          {doctorPrefs && (
-            <div className="flex justify-between gap-4"><span className="text-graphite/50">Preferencias fijas:</span><span className="font-medium text-right">{doctorPrefs}</span></div>
-          )}
-          {notes && (
-            <div className="flex justify-between gap-4"><span className="text-graphite/50">Observaciones:</span><span className="font-medium text-right">{notes}</span></div>
-          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="bg-bone/60 print:bg-transparent print:border print:border-graphite/15 rounded-xl print:rounded p-2.5">
+              <p className="text-graphite/55 font-semibold uppercase text-[10px] mb-0.5">Preferencias fijas del Doctor/a</p>
+              <p className="whitespace-pre-wrap">{doctorPrefs.trim() || "Sin indicaciones adicionales."}</p>
+            </div>
+            <div className="bg-bone/60 print:bg-transparent print:border print:border-graphite/15 rounded-xl print:rounded p-2.5">
+              <p className="text-graphite/55 font-semibold uppercase text-[10px] mb-0.5">Observaciones / Gestión</p>
+              <p className="whitespace-pre-wrap">{notes.trim() || "Sin observaciones de gestión."}</p>
+            </div>
+          </div>
+
           {files.length > 0 && (
-            <div className="flex justify-between gap-4"><span className="text-graphite/50">Archivos adjuntos:</span><span className="font-medium text-right">{files.join(", ")}</span></div>
+            <div className="text-xs pt-1 border-t border-graphite/10">
+              <span className="text-graphite/55">Archivos adjuntos ({files.length}):</span>{" "}
+              <span className="font-mono">{files.join(", ")}</span>
+            </div>
           )}
         </div>
+
         <div className="mt-8 flex flex-wrap justify-center gap-3 print:hidden">
           <button
             type="button"
             onClick={() => window.print()}
             className="btn bg-graphite text-white hover:bg-graphite/90"
           >
-            <File className="w-4 h-4" />Imprimir prescripción (PDF)
+            <File className="w-4 h-4" />Imprimir hoja de trabajo (DIN A4)
           </button>
           <a
             href={`mailto:${selectedLab.email}?subject=${emailSubject}&body=${emailBody}`}
@@ -205,15 +315,12 @@ function WizardContent() {
             <MailIcon className="w-4 h-4" />Enviar copia a {selectedLab.email}
           </a>
           <a
-            href={`https://wa.me/${selectedLab.whatsapp}?text=${encodeURIComponent(`Hola TCD ${selectedLab.city}, acabo de enviar un caso de ${product} para el paciente ${patient} (${clinic || doctor}).`)}`}
+            href={`https://wa.me/${selectedLab.whatsapp}?text=${encodeURIComponent(`Hola TCD ${selectedLab.city}, acabo de enviar un caso de ${summaryProduct} para el paciente ${patient} (${clinic || doctor}).`)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="btn bg-[#25D366] text-white hover:brightness-95"
           >
             <WhatsApp />Confirmar por WhatsApp
-          </a>
-          <a href={PLATFORMS.general} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
-            Abrir plataforma NAS ↗
           </a>
         </div>
       </div>
@@ -351,8 +458,8 @@ function WizardContent() {
                     doctor,
                     patient,
                     deliveryDate,
-                    product,
-                    format,
+                    product: otherAppliances.trim() || family,
+                    format: "Digital STL / DICOM",
                     lab,
                     files,
                   }),
@@ -386,26 +493,117 @@ function WizardContent() {
 
             {/* PASO 2: DATOS DE LA CLÍNICA */}
             {step === 2 && (
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold mb-1.5">Nombre de la clínica *</label>
-                  <input required value={clinic} onChange={(e) => setClinic(e.target.value)} placeholder="Clínica Dental..." className="input" />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-1.5">Doctor/a responsable *</label>
-                  <input required value={doctor} onChange={(e) => setDoctor(e.target.value)} placeholder="Dr. / Dra. ..." className="input" />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-1.5">Teléfono de contacto para este caso *</label>
-                  <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+34 600 000 000" className="input" />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-1.5">Correo electrónico *</label>
-                  <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="clinica@ejemplo.com" className="input" />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-sm font-semibold mb-1.5">Nº de colegiado</label>
-                  <input value={colegiado} onChange={(e) => setColegiado(e.target.value)} placeholder="Ej. 39001234 (opcional si ya estás validado)" className="input" />
+              <div className="space-y-4">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="sm:col-span-2 relative">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                      <label className="block text-sm font-semibold">Nombre de la clínica *</label>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={addCurrentToFavorites}
+                          className="text-xs font-semibold px-3 py-1 rounded-full bg-bone hover:bg-amber/25 text-graphite transition-colors"
+                        >
+                          + Añadir a favoritas
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowFavorites((v) => !v)}
+                          className="text-xs font-semibold px-3 py-1 rounded-full bg-amber/20 hover:bg-amber text-graphite transition-colors flex items-center gap-1"
+                        >
+                          <span>★</span> Favoritas {favorites.length > 0 ? `(${favorites.length})` : ""}
+                        </button>
+                      </div>
+                    </div>
+                    <input
+                      required
+                      value={clinic}
+                      onChange={(e) => setClinic(e.target.value)}
+                      placeholder="Clínica Dental..."
+                      className="input"
+                    />
+                    {favMessage && (
+                      <p className="text-xs text-emerald-700 font-medium mt-1.5">{favMessage}</p>
+                    )}
+                    {showFavorites && (
+                      <div className="mt-2 rounded-2xl border border-graphite/15 bg-bone/90 p-3 space-y-2">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-titanium">
+                          Clínicas favoritas guardadas (clic para autorrellenar)
+                        </p>
+                        {favorites.length === 0 ? (
+                          <p className="text-xs text-graphite/60">
+                            Todavía no tienes clínicas favoritas. Rellena los campos y pulsa «+ Añadir a favoritas».
+                          </p>
+                        ) : (
+                          <div className="space-y-1.5">
+                            {favorites.map((fav) => (
+                              <div
+                                key={fav.id}
+                                className="flex items-center justify-between gap-2 bg-white rounded-xl px-3 py-2 border border-graphite/10"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => applyFavorite(fav)}
+                                  className="text-left flex-1 hover:text-amber transition-colors"
+                                >
+                                  <p className="text-xs font-bold text-graphite">{fav.clinic}</p>
+                                  <p className="text-[11px] text-graphite/60">
+                                    {[fav.doctor, fav.address, fav.phone].filter(Boolean).join(" · ")}
+                                  </p>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => removeFavorite(fav.id)}
+                                  className="text-xs text-rose-600 hover:underline px-2"
+                                  title="Quitar de favoritas"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold mb-1.5">Doctor/a responsable *</label>
+                    <input required value={doctor} onChange={(e) => setDoctor(e.target.value)} placeholder="Dr. / Dra. ..." className="input" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1.5">Fecha de envío al laboratorio *</label>
+                    <input
+                      required
+                      type="date"
+                      min={todayIso}
+                      value={sendDate}
+                      onChange={(e) => setSendDate(e.target.value)}
+                      className="input"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-sm font-semibold mb-1.5">Dirección de entrega *</label>
+                    <input
+                      required
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      placeholder="Calle, número, código postal, ciudad y provincia (editable para entregas puntuales)"
+                      className="input"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1.5">Teléfono de contacto para este caso *</label>
+                    <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+34 600 000 000" className="input" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1.5">Correo electrónico *</label>
+                    <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="clinica@ejemplo.com" className="input" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-sm font-semibold mb-1.5">Nº de colegiado</label>
+                    <input value={colegiado} onChange={(e) => setColegiado(e.target.value)} placeholder="Ej. 39001234 (opcional si ya estás validado)" className="input" />
+                  </div>
                 </div>
               </div>
             )}
@@ -480,25 +678,25 @@ function WizardContent() {
                   </div>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-semibold mb-1.5">Aparato o servicio solicitado</label>
-                    <select value={product} onChange={(e) => setProduct(e.target.value)} className="input">
-                      {PRODUCTS.map((p) => (
-                        <option key={p.name} value={p.name}>
-                          {p.cat} · {p.name} (plazo est. {p.days})
-                        </option>
-                      ))}
-                      <option value="Otro / Diseño a medida">Otro / Diseño a medida</option>
-                    </select>
+                    <label className="block text-sm font-semibold mb-1.5">Otros aparatos</label>
+                    <input
+                      value={otherAppliances}
+                      onChange={(e) => setOtherAppliances(e.target.value)}
+                      placeholder="Indica aquí otros aparatos o diseños específicos no listados arriba..."
+                      className="input"
+                    />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold mb-1.5">Formato de archivo exportado</label>
-                    <select value={format} onChange={(e) => setFormat(e.target.value)} className="input">
-                      <option>STL / PLY / OBJ (Escaneado intraoral)</option>
-                      <option>STL + DICOM / CBCT (MARPE o microimplantes)</option>
-                      <option>Envío directo vía 3Shape / Shining 3D / Dexis / Medit</option>
-                    </select>
+                    <label className="block text-sm font-semibold mb-1.5">Comentario de pedido</label>
+                    <textarea
+                      rows={4}
+                      value={orderComment}
+                      onChange={(e) => setOrderComment(e.target.value)}
+                      placeholder="Describe las indicaciones técnicas del aparato, piezas, tornillos, color o cualquier detalle del pedido..."
+                      className="input"
+                    />
                   </div>
                 </div>
 
@@ -518,8 +716,17 @@ function WizardContent() {
                   {files.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {files.map((f, i) => (
-                        <span key={i} className="inline-flex items-center gap-1.5 text-xs bg-silver px-3 py-1.5 rounded-full">
-                          <File className="w-3.5 h-3.5" />{f}
+                        <span key={`${f}-${i}`} className="inline-flex items-center gap-1.5 text-xs bg-silver pl-3 pr-2 py-1.5 rounded-full">
+                          <File className="w-3.5 h-3.5" />
+                          <span>{f}</span>
+                          <button
+                            type="button"
+                            onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}
+                            aria-label={`Eliminar ${f}`}
+                            className="ml-1 w-4 h-4 rounded-full bg-graphite/15 hover:bg-rose-600 hover:text-white grid place-items-center text-[11px] leading-none transition-colors"
+                          >
+                            ×
+                          </button>
                         </span>
                       ))}
                     </div>
@@ -533,7 +740,7 @@ function WizardContent() {
                       rows={3}
                       value={doctorPrefs}
                       onChange={(e) => setDoctorPrefs(e.target.value)}
-                      placeholder="Ej.: Preferencia de tornillo, grosor de placa, color habitual..."
+                      placeholder="Ej.: Soldar siempre tubos en todos los aparatos fijos, bandas sinterizadas siempre que se pueda..."
                       className="input"
                     />
                   </div>
@@ -543,7 +750,7 @@ function WizardContent() {
                       rows={3}
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
-                      placeholder="Ej.: Expansión de 6 mm, bandas en 16 y 26, avance mandibular al 70 %..."
+                      placeholder="Ej.: Entregar el viernes antes de las 14:00, luego clínica cerrada."
                       className="input"
                     />
                   </div>
