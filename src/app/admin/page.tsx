@@ -758,7 +758,7 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#f6f7f9] text-graphite flex flex-col lg:flex-row">
       {toast && (
-        <div className="fixed top-5 right-5 z-50 bg-graphite text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-amber/40 text-sm font-medium flex items-center gap-2.5">
+        <div className="fixed top-5 right-5 z-[120] bg-graphite text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-amber/40 text-sm font-medium flex items-center gap-2.5">
           <span className="w-5 h-5 rounded-full bg-emerald-500 text-white grid place-items-center"><Check className="w-3.5 h-3.5" /></span>
           {toast}
         </div>
