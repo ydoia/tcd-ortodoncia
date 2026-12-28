@@ -149,3 +149,18 @@ create policy "posts_public_read" on public.posts
   for select using (status = 'published' or public.is_admin());
 create policy "posts_admin_all" on public.posts
   for all using (public.is_admin());
+
+
+-- 6. Configuración editable de la web (textos, cifras, fotos, logo y legales)
+create table if not exists public.site_config (
+  id int primary key default 1,
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.site_config enable row level security;
+
+create policy "site_config_public_read" on public.site_config
+  for select using (true);
+create policy "site_config_admin_all" on public.site_config
+  for all using (public.is_admin());

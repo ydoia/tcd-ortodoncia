@@ -18,6 +18,8 @@ export default function TarifarioView({ publicMode = false }: { publicMode?: boo
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [ipcPct, setIpcPct] = useState<number>(0);
   const [overrides, setOverrides] = useState<Record<string, string>>({});
+  const [excluded, setExcluded] = useState<string[]>([]);
+  const [deleted, setDeleted] = useState<string[]>([]);
 
   useEffect(() => {
     try {
@@ -28,6 +30,10 @@ export default function TarifarioView({ publicMode = false }: { publicMode?: boo
       }
       const ov = localStorage.getItem(TARIFAS_OVERRIDES_KEY);
       if (ov) setOverrides(JSON.parse(ov));
+      const ex = localStorage.getItem("tcd_tarifas_excluded_v1");
+      if (ex) setExcluded(JSON.parse(ex));
+      const del = localStorage.getItem("tcd_tarifas_deleted_v1");
+      if (del) setDeleted(JSON.parse(del));
     } catch {}
 
     const endpoint = publicMode ? "/api/catalogo" : "/api/tarifas";
@@ -73,14 +79,15 @@ export default function TarifarioView({ publicMode = false }: { publicMode?: boo
           .filter((g) => selectedCat === "Todas" || selectedSub === "Todas" || g.subcategory === selectedSub)
           .map((g) => ({
             ...g,
-            items: q
-              ? g.items.filter(
-                  (it) =>
-                    it.name.toLowerCase().includes(q) ||
+            items: g.items
+              .filter((it) => !deleted.includes(it.name))
+              .filter((it) =>
+                q
+                  ? it.name.toLowerCase().includes(q) ||
                     g.subcategory.toLowerCase().includes(q) ||
                     cat.category.toLowerCase().includes(q)
-                )
-              : g.items,
+                  : true
+              ),
           }))
           .filter((g) => g.items.length > 0);
         return { ...cat, groups };
@@ -267,7 +274,9 @@ export default function TarifarioView({ publicMode = false }: { publicMode?: boo
                                     Ver tarifa clínica
                                   </Link>
                                 ) : (
-                                  <span className="font-mono font-bold text-sm text-graphite">{applyPriceDelta(overrides[it.name] ?? it.price, ipcPct)} €</span>
+                                  <span className="font-mono font-bold text-sm text-graphite">
+                                    {applyPriceDelta(overrides[it.name] ?? it.price, excluded.includes(it.name) ? 0 : ipcPct)} €
+                                  </span>
                                 )}
                                 <Link
                                   href={`/enviar-caso?aparato=${encodeURIComponent(it.name)}`}

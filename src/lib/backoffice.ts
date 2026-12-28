@@ -144,6 +144,41 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "v2.12",
+    version: "v2.12",
+    date: "28 Dic 2026",
+    title: "Gestor Integral de Contenidos Web, Tarifas Avanzadas y Hoja A4 Limpia",
+    tag: "Backoffice",
+    summary: "Nueva pestaña Contenidos Web en /admin con 8 secciones editables sin código, acceso rápido flotante para administradores, control total de tarifas con Deshacer y exclusiones IPC, impresión A4 solo con la prescripción y doble email de caso.",
+    details: [
+      {
+        area: "Gestor Integral Contenidos Web (/admin + /api/site-config)",
+        items: [
+          "8 pestañas editables en vivo: Marca/Logo/Menú/Footer, Portada (Hero, 4 cifras, Por qué TCD, Apnea, Testimonios, FAQs y CTA), las 7 Soluciones (fotos, vídeo MP4, textos y bullets), Laboratorios (sedes, horarios, teléfonos y fotos), Nosotros (textos, 3 fotos y Empleo), Flujo Digital (textos y marcas de escáneres), Catálogo y Textos Legales (Aviso Legal, Privacidad y Cookies).",
+          "Subida de imágenes desde el ordenador con compresión automática, vista previa directa («Ver página ↗») y restauración a valores originales de fábrica.",
+          "Botón flotante «✎ Editar esta página» visible exclusivamente para administradores al navegar por la web pública.",
+          "Nueva tabla public.site_config con políticas RLS añadida en supabase/schema.sql.",
+        ],
+      },
+      {
+        area: "Tarifas Avanzadas (% IPC y CRUD)",
+        items: [
+          "Confirmación de seguridad («¿Estás seguro de esta acción?») antes de aplicar cualquier subida o bajada masiva de precios.",
+          "Botón «↶ Deshacer» con historial para revertir el último cambio en un clic.",
+          "Checkboxes por artículo para excluir referencias concretas del % IPC («Sin IPC») y alta, edición y borrado de artículos por familia.",
+        ],
+      },
+      {
+        area: "Prescripción, Hoja A4 y Correos",
+        items: [
+          "Impresión DIN A4 limpia en /enviar-caso: ocultas la barra superior, la cabecera general y la lista de archivos adjuntos (se imprime únicamente la prescripción).",
+          "Botón principal de Alineadores 4D SMA (/soluciones/digital-3d) redirigido a /acceso para elegir entre Perfect Aligner, Aparatología general o hoja PDF.",
+          "Doble notificación por correo en /api/cases (copia automática para el laboratorio y para la clínica, lista para producción con Resend).",
+        ],
+      },
+    ],
+  },
+  {
     id: "v2.11",
     version: "v2.11",
     date: "18 Dic 2026",

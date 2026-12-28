@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createCase, listCases, updateCase } from "@/lib/db";
+import { sendTransactionalMail } from "@/lib/mailer";
 import {
   SESSION_COOKIE_NAME,
   checkRateLimit,
@@ -31,9 +32,12 @@ export async function POST(req: NextRequest) {
     website?: string;
     clinic?: string;
     doctor?: string;
+    email?: string;
+    address?: string;
     patient?: string;
     deliveryDate?: string;
     product?: string;
+    orderComment?: string;
     format?: string;
     lab?: string;
     files?: string[];
@@ -67,6 +71,38 @@ export async function POST(req: NextRequest) {
     lab: body.lab === "las-palmas" ? "NAS Las Palmas" : "NAS Santander",
     files: safeFiles,
   });
+
+  const labEmail = body.lab === "las-palmas" ? "cadcam@tcdortodoncia.com" : "cad@tcdortodoncia.com";
+  const clientEmail = (body.email || "").trim();
+  const mailHtml = `
+    <h2>Prescripción registrada · ${created.id}</h2>
+    <p><strong>Laboratorio:</strong> ${created.lab}</p>
+    <p><strong>Clínica:</strong> ${created.clinic} (${created.doctor})</p>
+    ${body.address ? `<p><strong>Dirección de entrega:</strong> ${body.address}</p>` : ""}
+    <p><strong>Paciente / ID:</strong> ${created.patient}</p>
+    <p><strong>Entrega deseada:</strong> ${created.deliveryDate}</p>
+    <p><strong>Aparato / Familia:</strong> ${created.product}</p>
+    ${body.orderComment ? `<p><strong>Comentario de pedido:</strong><br/>${body.orderComment.replace(/\n/g, "<br/>")}</p>` : ""}
+  `;
+
+  await Promise.all([
+    sendTransactionalMail({
+      to: labEmail,
+      replyTo: clientEmail || undefined,
+      subject: `[Caso ${created.id}] ${created.clinic} · ${created.patient}`,
+      html: mailHtml,
+    }),
+    ...(clientEmail
+      ? [
+          sendTransactionalMail({
+            to: clientEmail,
+            replyTo: labEmail,
+            subject: `Confirmación de caso ${created.id} · TCD Ortodoncia`,
+            html: `<p>Hemos recibido correctamente tu prescripción en <strong>${created.lab}</strong>. Te confirmaremos cualquier detalle en horario de laboratorio.</p>${mailHtml}`,
+          }),
+        ]
+      : []),
+  ]);
 
   return NextResponse.json({ ok: true, case: created });
 }

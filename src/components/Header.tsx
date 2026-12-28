@@ -6,20 +6,22 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import Logo from "./Logo";
 import LanguageSelector from "./LanguageSelector";
-import { SOLUTIONS, LABS } from "@/lib/data";
+import { getMergedSolutions, useSiteConfig } from "@/lib/siteConfig";
 import { Arrow, Lock, Menu, X, Phone, Upload } from "./Icons";
 
 const NAV = [
-  { href: "/soluciones", label: "Soluciones", mega: true },
-  { href: "/catalogo", label: "Catálogo" },
-  { href: "/flujo-digital", label: "Flujo digital" },
-  { href: "/laboratorios", label: "Laboratorios" },
-  { href: "/formacion", label: "Formación" },
-  { href: "/nosotros", label: "Nosotros" },
+  { href: "/soluciones", key: "soluciones" as const, mega: true },
+  { href: "/catalogo", key: "catalogo" as const },
+  { href: "/flujo-digital", key: "flujoDigital" as const },
+  { href: "/laboratorios", key: "laboratorios" as const },
+  { href: "/formacion", key: "formacion" as const },
+  { href: "/nosotros", key: "nosotros" as const },
 ];
 
 export default function Header() {
   const path = usePathname();
+  const siteConfig = useSiteConfig();
+  const solutions = getMergedSolutions(siteConfig);
   const [scrolled, setScrolled] = useState(false);
   const [mega, setMega] = useState(false);
   const [open, setOpen] = useState(false);
@@ -36,17 +38,17 @@ export default function Header() {
   return (
     <>
       {/* Top bar */}
-      <div className="hidden lg:block bg-black text-white/60 text-[12px]">
+      <div className="hidden lg:block bg-black text-white/60 text-[12px] print:hidden">
         <div className="max-w-7xl mx-auto px-6 h-9 flex items-center justify-between">
           <div className="flex gap-6">
-            {LABS.map((l) => (
+            {siteConfig.labs.map((l) => (
               <a key={l.id} href={`tel:${l.phone.replace(/\s/g, "")}`} suppressHydrationWarning className="hover:text-amber transition-colors flex items-center gap-1.5">
                 <span className="text-white/35">{l.city}</span> <span suppressHydrationWarning>{l.phone}</span>
               </a>
             ))}
           </div>
           <div className="flex items-center gap-4">
-            <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />Portes gratis Península y Canarias en pedidos +50 €</span>
+            <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />{siteConfig.topBarNotice}</span>
             <LanguageSelector />
           </div>
         </div>
@@ -61,6 +63,7 @@ export default function Header() {
           <nav className="hidden lg:flex items-center gap-1">
             {NAV.map((n) => {
               const active = path.startsWith(n.href);
+              const label = siteConfig.navLabels[n.key];
               return (
                 <Link
                   key={n.href}
@@ -68,15 +71,15 @@ export default function Header() {
                   onMouseEnter={() => setMega(!!n.mega)}
                   className={`relative px-3.5 py-2 text-[14px] rounded-full transition-colors ${active ? "text-white" : "text-white/60 hover:text-white"}`}
                 >
-                  {n.label}
+                  {label}
                   {active && <motion.span layoutId="nav-dot" className="absolute left-1/2 -bottom-0.5 w-1 h-1 -translate-x-1/2 rounded-full bg-amber" />}
                 </Link>
               );
             })}
           </nav>
           <div className="hidden lg:flex items-center gap-2">
-            <Link href="/acceso" className="btn btn-ghost-dark !py-2.5 !px-4 text-sm"><Lock className="w-4 h-4" />Acceso clínicas</Link>
-            <Link href="/enviar-caso" className="btn btn-primary !py-2.5 !px-5 text-sm">Enviar caso<Arrow /></Link>
+            <Link href="/acceso" className="btn btn-ghost-dark !py-2.5 !px-4 text-sm"><Lock className="w-4 h-4" />{siteConfig.navLabels.acceso}</Link>
+            <Link href="/enviar-caso" className="btn btn-primary !py-2.5 !px-5 text-sm">{siteConfig.navLabels.enviarCaso}<Arrow /></Link>
           </div>
           <div className="flex lg:hidden items-center gap-2">
             <LanguageSelector compact />
@@ -93,10 +96,10 @@ export default function Header() {
             >
               <div className="max-w-7xl mx-auto px-6 py-8 grid grid-cols-[1fr_320px] gap-10">
                 <div className="grid grid-cols-2 gap-2">
-                  {SOLUTIONS.map((s) => (
+                  {solutions.map((s) => (
                     <Link key={s.slug} href={`/soluciones/${s.slug}`} className="group flex items-center gap-4 p-3 rounded-2xl hover:bg-white/[0.04] transition-colors">
                       <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 ring-1 ring-white/10">
-                        <Image src={s.image} alt="" fill sizes="64px" className="object-cover group-hover:scale-110 transition-transform duration-500" />
+                        <Image src={s.image} alt="" fill unoptimized={s.image.startsWith("data:") || s.image.startsWith("http")} sizes="64px" className="object-cover group-hover:scale-110 transition-transform duration-500" />
                       </div>
                       <div>
                         <p className="text-white font-medium text-[15px] group-hover:text-amber transition-colors">{s.name}</p>
@@ -129,16 +132,16 @@ export default function Header() {
               {NAV.map((n, i) => (
                 <motion.div key={n.href} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.04 * i }}>
                   <Link href={n.href} className="flex items-center justify-between py-4 border-b border-white/[0.06] text-white font-display text-2xl">
-                    {n.label}<Arrow className="w-5 h-5 text-white/30" />
+                    {siteConfig.navLabels[n.key]}<Arrow className="w-5 h-5 text-white/30" />
                   </Link>
                 </motion.div>
               ))}
               <Link href="/contacto" className="flex items-center justify-between py-4 text-white font-display text-2xl">Contacto<Arrow className="w-5 h-5 text-white/30" /></Link>
             </nav>
             <div className="p-6 grid gap-3 border-t border-white/[0.06]">
-              <Link href="/enviar-caso" className="btn btn-primary justify-center">Enviar caso<Arrow /></Link>
-              <Link href="/acceso" className="btn btn-ghost-dark justify-center"><Lock className="w-4 h-4" />Acceso clínicas</Link>
-              <a href="tel:+34942231236" className="text-white/50 text-sm flex items-center justify-center gap-2 pt-2"><Phone />942 23 12 36</a>
+              <Link href="/enviar-caso" className="btn btn-primary justify-center">{siteConfig.navLabels.enviarCaso}<Arrow /></Link>
+              <Link href="/acceso" className="btn btn-ghost-dark justify-center"><Lock className="w-4 h-4" />{siteConfig.navLabels.acceso}</Link>
+              <a href={`tel:${(siteConfig.labs[0]?.phone || "+34942231236").replace(/\s/g, "")}`} className="text-white/50 text-sm flex items-center justify-center gap-2 pt-2"><Phone />{siteConfig.labs[0]?.phone || "+34 942 23 12 36"}</a>
             </div>
           </motion.div>
         )}

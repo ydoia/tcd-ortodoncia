@@ -1,4 +1,6 @@
+"use client";
 import Link from "next/link";
+import { useSiteConfig } from "@/lib/siteConfig";
 
 export function LogoMark({ className = "h-7" }: { className?: string; forceColors?: boolean }) {
   return (
@@ -31,6 +33,14 @@ export function LogoMark({ className = "h-7" }: { className?: string; forceColor
 }
 
 export default function Logo({ dark = true }: { dark?: boolean }) {
+  const { logoUrl } = useSiteConfig();
+  if (logoUrl) {
+    return (
+      <Link href="/" className="flex items-center group" aria-label="TCD Ortodoncia — inicio">
+        <img src={logoUrl} alt="TCD Ortodoncia" className="h-8 w-auto object-contain" />
+      </Link>
+    );
+  }
   return (
     <Link href="/" className="flex items-center gap-3 group" aria-label="TCD Ortodoncia — inicio">
       <LogoMark className="h-6" />

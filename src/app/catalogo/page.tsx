@@ -2,10 +2,12 @@
 import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { CLINIC_SESSION_KEY } from "@/lib/tarifas";
+import { useSiteConfig } from "@/lib/siteConfig";
 import TarifarioView from "@/components/TarifarioView";
 import { Lock, Check } from "@/components/Icons";
 
 function CatalogContent() {
+  const { catalogoPage } = useSiteConfig();
   const [clinicEmail, setClinicEmail] = useState<string | null>(null);
 
   useEffect(() => {
@@ -50,7 +52,7 @@ function CatalogContent() {
     <div className="space-y-6">
       <div className="rounded-2xl bg-graphite text-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <p className="text-sm text-white/80">
-          <strong className="text-amber">Portes gratuitos en Península y Canarias</strong> para pedidos superiores a 50 €. Puedes prescribir cualquier aparato directamente; las tarifas son exclusivas para clínicas aprobadas.
+          <strong className="text-amber">{catalogoPage.bannerHighlight}</strong> {catalogoPage.bannerText}
         </p>
         <Link href="/acceso?modo=alta" className="btn btn-ghost-dark !py-2 !px-4 text-xs shrink-0">
           <Lock className="w-3.5 h-3.5" />Ver tarifas (Alta clínica)
@@ -61,15 +63,22 @@ function CatalogContent() {
   );
 }
 
+function CatalogHeader() {
+  const { catalogoPage } = useSiteConfig();
+  return (
+    <div className="max-w-2xl mb-10">
+      <p className="tag text-titanium">{catalogoPage.tag}</p>
+      <h1 className="font-display text-4xl lg:text-5xl mt-3 leading-[1.05]">{catalogoPage.title}</h1>
+      <p className="text-graphite/60 mt-3">{catalogoPage.subtitle}</p>
+    </div>
+  );
+}
+
 export default function CatalogoPage() {
   return (
     <section className="bg-bone py-16 lg:py-24">
       <div className="max-w-7xl mx-auto px-6">
-        <div className="max-w-2xl mb-10">
-          <p className="tag text-titanium">Listado de productos</p>
-          <h1 className="font-display text-4xl lg:text-5xl mt-3 leading-[1.05]">Catálogo de aparatología</h1>
-          <p className="text-graphite/60 mt-3">Aparatología fija, removible, retención, expansión, mantenedores, funcional, apnea y flujo 100 % digital.</p>
-        </div>
+        <CatalogHeader />
         <Suspense fallback={<div className="bg-white rounded-3xl p-12 text-center">Cargando catálogo…</div>}>
           <CatalogContent />
         </Suspense>

@@ -1,12 +1,14 @@
+"use client";
 import Image from "next/image";
 import Link from "next/link";
 import { Reveal, Counter } from "./Motion";
 import FAQ from "./FAQ";
-import { SOLUTIONS, SCANNERS, STATS, LABS, TESTIMONIALS } from "@/lib/data";
+import { getMergedSolutions, parseLabHours, useSiteConfig } from "@/lib/siteConfig";
 import { Arrow, Upload, Lock, Cube, Clock, Truck, Box, Headset, Shield, Phone, WhatsApp, File } from "./Icons";
 
 export function ScannerMarquee() {
-  const list = [...SCANNERS, ...SCANNERS];
+  const { flujoDigital } = useSiteConfig();
+  const list = [...flujoDigital.scanners, ...flujoDigital.scanners];
   return (
     <section className="bg-graphite border-y border-white/[0.06] py-6 overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 flex items-center gap-8">
@@ -59,11 +61,12 @@ export function IntentSplit() {
 }
 
 export function Stats() {
+  const { stats } = useSiteConfig();
   return (
     <section className="bg-bone pb-20 lg:pb-28">
       <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 lg:grid-cols-4 border-y border-graphite/10">
-        {STATS.map((s, i) => (
-          <Reveal key={s.label} delay={i * 0.08} className={`py-10 px-2 lg:px-8 ${i % 2 ? "border-l" : "lg:border-l"} ${i === 0 ? "lg:border-l-0" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} border-graphite/10`}>
+        {stats.map((s, i) => (
+          <Reveal key={`${s.label}-${i}`} delay={i * 0.08} className={`py-10 px-2 lg:px-8 ${i % 2 ? "border-l" : "lg:border-l"} ${i === 0 ? "lg:border-l-0" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} border-graphite/10`}>
             <p className="font-display text-5xl lg:text-6xl font-semibold text-graphite"><Counter to={s.value} suffix={s.suffix} plain={s.value === 1997} /></p>
             <p className="text-graphite/55 mt-2 text-sm">{s.label}</p>
           </Reveal>
@@ -74,10 +77,12 @@ export function Stats() {
 }
 
 export function SolutionsBento() {
-  const [a, b, c, d, e] = SOLUTIONS;
+  const siteConfig = useSiteConfig();
+  const merged = getMergedSolutions(siteConfig);
+  const [a, b, c, d, e] = merged;
   const Card = ({ s, className = "", big = false }: { s: typeof a; className?: string; big?: boolean }) => (
     <Link href={`/soluciones/${s.slug}`} className={`group relative rounded-[24px] overflow-hidden bg-steel min-h-[280px] flex flex-col justify-end ${className}`}>
-      <Image src={s.image} alt={s.name} fill sizes="(min-width:1024px) 50vw, 100vw" className="object-cover opacity-70 group-hover:opacity-90 group-hover:scale-105 transition-all duration-700" />
+      <Image src={s.image} alt={s.name} fill unoptimized={s.image.startsWith("data:") || s.image.startsWith("http")} sizes="(min-width:1024px) 50vw, 100vw" className="object-cover opacity-70 group-hover:opacity-90 group-hover:scale-105 transition-all duration-700" />
       <div className="absolute inset-0 bg-gradient-to-t from-graphite via-graphite/50 to-transparent" />
       <div className="relative p-7">
         <p className="text-amber text-xs font-semibold uppercase tracking-[0.18em]">{s.short}</p>
@@ -93,10 +98,10 @@ export function SolutionsBento() {
       <div className="relative max-w-7xl mx-auto px-6">
         <Reveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
           <div>
-            <p className="tag text-amber">Soluciones</p>
-            <h2 className="font-display text-white text-4xl lg:text-5xl mt-4 max-w-2xl leading-[1.05]">Todo lo que tu clínica necesita del laboratorio, en un solo proveedor.</h2>
+            <p className="tag text-amber">{siteConfig.homeSolutionsTag}</p>
+            <h2 className="font-display text-white text-4xl lg:text-5xl mt-4 max-w-2xl leading-[1.05]">{siteConfig.homeSolutionsTitle}</h2>
           </div>
-          <Link href="/catalogo" className="btn btn-ghost-dark self-start lg:self-auto">Catálogo completo<Arrow /></Link>
+          <Link href="/catalogo" className="btn btn-ghost-dark self-start lg:self-auto">{siteConfig.navLabels.catalogo} completo<Arrow /></Link>
         </Reveal>
         <div className="grid lg:grid-cols-6 gap-4">
           <Reveal className="lg:col-span-4 lg:row-span-2 flex"><Card s={c} big className="flex-1 min-h-[420px] lg:min-h-[580px]" /></Reveal>
@@ -147,29 +152,30 @@ export function Process() {
 }
 
 export function Advantages() {
-  const items = [
-    { icon: <Upload />, t: "Plataforma digital propia", d: "Prescripción personalizada y subida de archivos clínicos en un solo paso." },
-    { icon: <Truck />, t: "Portes gratuitos", d: "Recogidas y entregas sin cargo en pedidos +50 € a Península y Canarias." },
-    { icon: <Cube />, t: "Última tecnología", d: "Impresión 3D, 3Shape y las mejores marcas del sector." },
-    { icon: <Clock />, t: "Rapidez real", d: "8 horas de producción para terminar un trabajo." },
-    { icon: <Box />, t: "Empaquetado cuidadoso", d: "Protección y estuche de cada aparato sin coste adicional." },
-    { icon: <Headset />, t: "Técnico de referencia", d: "Te atendemos personalmente en cada caso. Sin centralitas." },
-  ];
+  const { advantages } = useSiteConfig();
+  const icons = [<Upload key="u" />, <Truck key="t" />, <Cube key="c" />, <Clock key="cl" />, <Box key="b" />, <Headset key="h" />];
   return (
     <section className="bg-white py-24 lg:py-28">
       <div className="max-w-7xl mx-auto px-6 grid lg:grid-cols-[0.9fr_1.4fr] gap-14">
         <Reveal>
-          <p className="tag text-titanium">Por qué TCD</p>
-          <h2 className="font-display text-4xl lg:text-5xl mt-4 leading-[1.05]">La relación laboratorio-clínica, bien hecha.</h2>
-          <p className="text-graphite/55 mt-5 max-w-md">Más de 35 años formando y formándonos en las últimas tecnologías para que cada aparato llegue a tiempo, ajuste a la primera y tus pacientes lo noten.</p>
+          <p className="tag text-titanium">{advantages.tag}</p>
+          <h2 className="font-display text-4xl lg:text-5xl mt-4 leading-[1.05]">{advantages.title}</h2>
+          <p className="text-graphite/55 mt-5 max-w-md">{advantages.subtitle}</p>
           <div className="relative mt-8 aspect-[4/3] rounded-3xl overflow-hidden">
-            <Image src="/assets/tcd/laboratorio-tcd.jpg" alt="Equipo de técnicos del laboratorio TCD Ortodoncia en Santander" fill sizes="(min-width:1024px) 35vw, 100vw" className="object-cover" />
+            <Image
+              src={advantages.image}
+              alt={advantages.title}
+              fill
+              unoptimized={advantages.image.startsWith("data:") || advantages.image.startsWith("http")}
+              sizes="(min-width:1024px) 35vw, 100vw"
+              className="object-cover"
+            />
           </div>
         </Reveal>
         <div className="grid sm:grid-cols-2 gap-px bg-graphite/10 rounded-3xl overflow-hidden ring-1 ring-graphite/10 self-start">
-          {items.map((it, i) => (
-            <Reveal key={it.t} delay={i * 0.05} className="bg-white p-8 group hover:bg-bone transition-colors">
-              <span className="w-11 h-11 rounded-xl bg-silver text-graphite grid place-items-center group-hover:bg-amber transition-colors">{it.icon}</span>
+          {advantages.items.map((it, i) => (
+            <Reveal key={`${it.t}-${i}`} delay={i * 0.05} className="bg-white p-8 group hover:bg-bone transition-colors">
+              <span className="w-11 h-11 rounded-xl bg-silver text-graphite grid place-items-center group-hover:bg-amber transition-colors">{icons[i % icons.length]}</span>
               <h3 className="font-display text-lg mt-5">{it.t}</h3>
               <p className="text-graphite/55 text-sm mt-1.5">{it.d}</p>
             </Reveal>
@@ -181,26 +187,34 @@ export function Advantages() {
 }
 
 export function DamaFeature() {
+  const { damaFeature } = useSiteConfig();
   return (
     <section className="relative bg-black py-24 lg:py-32 overflow-hidden">
       <div className="absolute inset-0 grid-tech opacity-40" />
       <div className="relative max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-14 items-center">
         <Reveal className="relative order-2 lg:order-1">
           <div className="relative aspect-[16/11] rounded-[28px] overflow-hidden ring-1 ring-white/10">
-            <Image src="/assets/tcd/IMG_9362-scaled.jpg" alt="Dispositivo de apnea DDBG en nylon diseñado digitalmente" fill sizes="(min-width:1024px) 50vw, 100vw" className="object-cover" />
+            <Image
+              src={damaFeature.image}
+              alt={damaFeature.patentTitle}
+              fill
+              unoptimized={damaFeature.image.startsWith("data:") || damaFeature.image.startsWith("http")}
+              sizes="(min-width:1024px) 50vw, 100vw"
+              className="object-cover"
+            />
           </div>
           <div className="absolute -bottom-6 left-6 right-6 sm:left-auto sm:w-[280px] card-dark bg-graphite/90 backdrop-blur-xl rounded-2xl p-5 glow-amber">
             <p className="text-amber text-xs font-mono tracking-widest">PATENTE</p>
-            <p className="text-white font-display text-xl mt-1">D.A.M.A. TCD®</p>
-            <p className="text-white/50 text-sm mt-1">Dispositivo de Avance Mandibular Ajustable</p>
+            <p className="text-white font-display text-xl mt-1">{damaFeature.patentTitle}</p>
+            <p className="text-white/50 text-sm mt-1">{damaFeature.patentDesc}</p>
           </div>
         </Reveal>
         <Reveal className="order-1 lg:order-2">
-          <p className="tag text-amber">Apnea y ronquido</p>
-          <h2 className="font-display text-white text-4xl lg:text-5xl mt-4 leading-[1.05]">Pioneros en apnea del sueño desde 1997.</h2>
-          <p className="text-white/55 mt-5 text-lg">El SAHS afecta a alrededor del 4 % de los adultos. Diseñamos dispositivos intraorales a medida, con nuestra patente propia y el nuevo DDBG en nylon regulable en protrusión, 100 % digital.</p>
+          <p className="tag text-amber">{damaFeature.tag}</p>
+          <h2 className="font-display text-white text-4xl lg:text-5xl mt-4 leading-[1.05]">{damaFeature.title}</h2>
+          <p className="text-white/55 mt-5 text-lg">{damaFeature.subtitle}</p>
           <ul className="mt-8 space-y-3">
-            {["Diseño digital desde escaneado intraoral", "Protrusión regulable y registro de avance preciso", "Protocolo de colocación para tu clínica"].map((t) => (
+            {damaFeature.bullets.map((t) => (
               <li key={t} className="flex items-center gap-3 text-white/80"><Shield className="w-5 h-5 text-amber shrink-0" />{t}</li>
             ))}
           </ul>
@@ -212,6 +226,7 @@ export function DamaFeature() {
 }
 
 export function LabsStrip() {
+  const { labs } = useSiteConfig();
   return (
     <section className="bg-bone py-24 lg:py-28">
       <div className="max-w-7xl mx-auto px-6">
@@ -223,17 +238,24 @@ export function LabsStrip() {
           <Link href="/laboratorios" className="btn btn-ghost self-start md:self-auto">Ver laboratorios<Arrow /></Link>
         </Reveal>
         <div className="grid md:grid-cols-2 gap-6">
-          {LABS.map((l, i) => (
+          {labs.map((l, i) => (
             <Reveal key={l.id} delay={i * 0.08}>
               <div className="group bg-white rounded-3xl overflow-hidden ring-1 ring-black/5 h-full flex flex-col">
                 <div className="relative aspect-[16/10] overflow-hidden">
-                  <Image src={l.image} alt={`TCD Ortodoncia ${l.city}`} fill sizes="(min-width:768px) 33vw, 100vw" className="object-cover group-hover:scale-105 transition-transform duration-700" />
+                  <Image
+                    src={l.image}
+                    alt={`TCD Ortodoncia ${l.city}`}
+                    fill
+                    unoptimized={l.image.startsWith("data:") || l.image.startsWith("http")}
+                    sizes="(min-width:768px) 33vw, 100vw"
+                    className="object-cover group-hover:scale-105 transition-transform duration-700"
+                  />
                   <span className="absolute top-4 left-4 text-xs font-semibold bg-white/90 backdrop-blur px-3 py-1.5 rounded-full">{l.role}</span>
                 </div>
                 <div className="p-6 flex flex-col flex-1">
                   <h3 className="font-display text-2xl">{l.city}</h3>
                   <p className="text-graphite/55 text-sm mt-1.5">{l.address}</p>
-                  <p className="text-graphite/55 text-sm mt-3">{l.hours.map((h) => h.join(": ")).join(" · ")}</p>
+                  <p className="text-graphite/55 text-sm mt-3">{parseLabHours(l.hoursText).map(([d, h]) => (h ? `${d}: ${h}` : d)).join(" · ")}</p>
                   <div className="mt-auto pt-6 flex gap-2">
                     <a href={`tel:${l.phone.replace(/\s/g, "")}`} className="btn btn-ghost !py-2.5 !px-4 text-sm flex-1 justify-center"><Phone />Llamar</a>
                     <a href={`https://wa.me/${l.whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn !py-2.5 !px-4 text-sm flex-1 justify-center bg-[#25D366] text-white hover:brightness-95"><WhatsApp />WhatsApp</a>
@@ -249,16 +271,17 @@ export function LabsStrip() {
 }
 
 export function Testimonials() {
+  const { testimonialsTitle, testimonials } = useSiteConfig();
   return (
     <section className="bg-white py-24 lg:py-28">
       <div className="max-w-7xl mx-auto px-6">
         <Reveal className="max-w-2xl mb-12">
           <p className="tag text-titanium">Clínicas que confían en TCD</p>
-          <h2 className="font-display text-4xl lg:text-5xl mt-4 leading-[1.05]">Lo que dicen los doctores.</h2>
+          <h2 className="font-display text-4xl lg:text-5xl mt-4 leading-[1.05]">{testimonialsTitle}</h2>
         </Reveal>
         <div className="grid md:grid-cols-3 gap-5">
-          {TESTIMONIALS.map((t, i) => (
-            <Reveal key={t.name} delay={i * 0.08}>
+          {testimonials.map((t, i) => (
+            <Reveal key={`${t.name}-${i}`} delay={i * 0.08}>
               <figure className="h-full rounded-3xl bg-bone p-8 flex flex-col ring-1 ring-black/5">
                 <svg viewBox="0 0 24 24" className="w-8 h-8 text-amber" fill="currentColor"><path d="M10 7H6a3 3 0 0 0-3 3v4h4v4H3v-4m18-7h-4a3 3 0 0 0-3 3v4h4v4h-4v-4" /></svg>
                 <blockquote className="mt-5 text-graphite/80 leading-relaxed flex-1">“{t.quote}”</blockquote>
@@ -276,14 +299,16 @@ export function Testimonials() {
 }
 
 export function FAQSection() {
+  const { faqsTitle, faqsSubtitle, labs } = useSiteConfig();
+  const wa = labs[0]?.whatsapp || "34652481463";
   return (
     <section className="bg-bone py-24 lg:py-28">
       <div className="max-w-7xl mx-auto px-6 grid lg:grid-cols-[0.8fr_1.2fr] gap-12">
         <Reveal>
           <p className="tag text-titanium">Preguntas frecuentes</p>
-          <h2 className="font-display text-4xl lg:text-5xl mt-4 leading-[1.05]">Resolvemos tus dudas antes de empezar.</h2>
-          <p className="text-graphite/55 mt-5">¿No encuentras la respuesta? Pregunta a TCD Assist o habla directamente con un técnico.</p>
-          <a href="https://wa.me/34652481463" target="_blank" rel="noopener noreferrer" className="btn btn-ghost mt-8"><WhatsApp />Hablar con un técnico</a>
+          <h2 className="font-display text-4xl lg:text-5xl mt-4 leading-[1.05]">{faqsTitle}</h2>
+          <p className="text-graphite/55 mt-5">{faqsSubtitle}</p>
+          <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost mt-8"><WhatsApp />Hablar con un técnico</a>
         </Reveal>
         <Reveal delay={0.1}><FAQ /></Reveal>
       </div>
@@ -292,14 +317,15 @@ export function FAQSection() {
 }
 
 export function FinalCTA() {
+  const { finalCta } = useSiteConfig();
   return (
     <section className="relative bg-graphite py-24 lg:py-32 overflow-hidden">
       <div className="absolute inset-0 grid-tech mask-fade" />
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-amber/15 blur-[120px] rounded-full" />
       <Reveal className="relative max-w-3xl mx-auto px-6 text-center">
-        <p className="tag text-amber justify-center">Empieza hoy</p>
-        <h2 className="font-display text-white text-4xl sm:text-5xl lg:text-6xl mt-5 leading-[1.02]">Tu próximo caso, fabricado con precisión TCD.</h2>
-        <p className="text-white/55 mt-6 text-lg">Envíanos un caso de prueba. Si no es lo que esperas, no pasa nada. Si lo es, ya sabes dónde estamos.</p>
+        <p className="tag text-amber justify-center">{finalCta.tag}</p>
+        <h2 className="font-display text-white text-4xl sm:text-5xl lg:text-6xl mt-5 leading-[1.02]">{finalCta.title}</h2>
+        <p className="text-white/55 mt-6 text-lg">{finalCta.subtitle}</p>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           <Link href="/enviar-caso" className="btn btn-primary !px-8 !py-4 text-base"><Upload className="w-5 h-5" />Enviar mi primer caso</Link>
           <Link href="/contacto" className="btn btn-ghost-dark !px-8 !py-4 text-base">Hablar con el laboratorio</Link>

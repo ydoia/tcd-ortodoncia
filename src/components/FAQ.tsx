@@ -1,17 +1,18 @@
 "use client";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { FAQS } from "@/lib/data";
+import { useSiteConfig } from "@/lib/siteConfig";
 import { Plus } from "./Icons";
 
 export default function FAQ() {
+  const { faqs } = useSiteConfig();
   const [open, setOpen] = useState<number | null>(0);
   return (
     <div className="divide-y divide-graphite/10 border-y border-graphite/10">
-      {FAQS.map(([q, a], i) => {
+      {faqs.map(({ q, a }, i) => {
         const isOpen = open === i;
         return (
-          <div key={q}>
+          <div key={`${q}-${i}`}>
             <button
               onClick={() => setOpen(isOpen ? null : i)}
               className="w-full py-6 flex items-center justify-between gap-4 text-left group"

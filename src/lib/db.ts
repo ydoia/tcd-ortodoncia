@@ -371,3 +371,35 @@ export async function listAuditLogs(): Promise<AuditEntry[]> {
   }
   return memoryAuditLogs;
 }
+
+
+let memorySiteConfig: Record<string, unknown> = {};
+
+export async function getSiteConfig(): Promise<Record<string, unknown>> {
+  if (isSupabaseConfigured()) {
+    try {
+      const res = await sbFetch("site_config?id=eq.1&select=payload");
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows[0]?.payload && typeof rows[0].payload === "object") {
+          return rows[0].payload as Record<string, unknown>;
+        }
+      }
+    } catch {}
+  }
+  return memorySiteConfig;
+}
+
+export async function saveSiteConfig(patch: Record<string, unknown>): Promise<Record<string, unknown>> {
+  memorySiteConfig = { ...memorySiteConfig, ...patch };
+  if (isSupabaseConfigured()) {
+    try {
+      await sbFetch("site_config", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+        body: JSON.stringify({ id: 1, payload: memorySiteConfig, updated_at: new Date().toISOString() }),
+      });
+    } catch {}
+  }
+  return memorySiteConfig;
+}

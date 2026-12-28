@@ -8,12 +8,13 @@ import {
   BACKOFFICE_STORAGE_KEY, INITIAL_POSTS, INITIAL_RSS, INITIAL_CASES, INITIAL_CLINICS, CHANGELOG_ENTRIES, toSlug,
 } from "@/lib/backoffice";
 import { TCD_TARIFAS, TARIFAS_IPC_KEY, TARIFAS_OVERRIDES_KEY, applyPriceDelta, type TarifaCategory } from "@/lib/tarifas";
+import SiteContentEditor, { type ContentTab } from "@/components/SiteContentEditor";
 import {
   Grad, Spark, Plus, Lock, Check, Arrow, File, Upload, Shield, User, Cube,
   ListIcon, EditIcon, TrashIcon, EyeIcon, RssIcon, MailIcon, Search, Clock,
 } from "@/components/Icons";
 
-type Section = "overview" | "courses" | "news" | "cases" | "clinics" | "tarifas" | "changelog";
+type Section = "overview" | "courses" | "news" | "cases" | "clinics" | "tarifas" | "contenidos" | "changelog";
 type CourseTab = "list" | "editor";
 type NewsTab = "list" | "editor" | "rss";
 
@@ -68,7 +69,25 @@ export default function AdminPage() {
   const [ipcPct, setIpcPct] = useState<number>(0);
   const [ipcInput, setIpcInput] = useState<string>("0");
   const [tarifaOverrides, setTarifaOverrides] = useState<Record<string, string>>({});
+  const [excludedTarifas, setExcludedTarifas] = useState<string[]>([]);
+  const [customTarifas, setCustomTarifas] = useState<{ id: string; cat: string; sub: string; name: string; price: string }[]>([]);
+  const [deletedTarifas, setDeletedTarifas] = useState<string[]>([]);
+  const [confirmIpcPending, setConfirmIpcPending] = useState<number | null>(null);
+  const [tarifasHistory, setTarifasHistory] = useState<
+    {
+      ipcPct: number;
+      overrides: Record<string, string>;
+      excluded: string[];
+      custom: { id: string; cat: string; sub: string; name: string; price: string }[];
+      deleted: string[];
+    }[]
+  >([]);
+  const [newItemCat, setNewItemCat] = useState<string>(TCD_TARIFAS[0]?.category || "Aparatología fija");
+  const [newItemSub, setNewItemSub] = useState<string>("Otros");
+  const [newItemName, setNewItemName] = useState<string>("");
+  const [newItemPrice, setNewItemPrice] = useState<string>("");
   const [tarifaSearch, setTarifaSearch] = useState<string>("");
+  const [contentTab, setContentTab] = useState<ContentTab>("general");
   const [toast, setToast] = useState<string | null>(null);
 
   // Editor state
@@ -98,6 +117,28 @@ export default function AdminPage() {
       }
       const savedOv = localStorage.getItem(TARIFAS_OVERRIDES_KEY);
       if (savedOv) setTarifaOverrides(JSON.parse(savedOv));
+      const savedExcl = localStorage.getItem("tcd_tarifas_excluded_v1");
+      if (savedExcl) setExcludedTarifas(JSON.parse(savedExcl));
+      const savedCustom = localStorage.getItem("tcd_tarifas_custom_v1");
+      if (savedCustom) setCustomTarifas(JSON.parse(savedCustom));
+      const savedDel = localStorage.getItem("tcd_tarifas_deleted_v1");
+      if (savedDel) setDeletedTarifas(JSON.parse(savedDel));
+      const params = new URLSearchParams(window.location.search);
+      const sec = params.get("section");
+      if (sec === "contenidos") setSection("contenidos");
+      const sub = params.get("sub");
+      if (
+        sub === "general" ||
+        sub === "home" ||
+        sub === "soluciones" ||
+        sub === "laboratorios" ||
+        sub === "nosotros" ||
+        sub === "flujo" ||
+        sub === "catalogo" ||
+        sub === "legal"
+      ) {
+        setContentTab(sub);
+      }
     } catch {}
 
     fetch("/api/auth/session")
@@ -782,6 +823,7 @@ export default function AdminPage() {
             { id: "cases", label: "Casos y Archivos STL", icon: <Cube className="w-4 h-4" />, badge: cases.length },
             { id: "clinics", label: "Aprobar clínicas", icon: <User className="w-4 h-4" />, badge: pendingClinicsCount },
             { id: "tarifas", label: "Tarifas (% IPC)", icon: <ListIcon className="w-4 h-4" /> },
+            { id: "contenidos", label: "Contenidos Web", icon: <EditIcon className="w-4 h-4" /> },
             { id: "changelog", label: "Registro de cambios", icon: <Clock className="w-4 h-4" />, badge: CHANGELOG_ENTRIES.length },
           ].map((item) => {
             const active = section === item.id;
@@ -822,6 +864,7 @@ export default function AdminPage() {
             {section === "cases" && "Casos recibidos, archivos STL/DICOM y recogidas"}
             {section === "clinics" && "Aprobar clínicas nuevas y acceso a tarifas"}
             {section === "tarifas" && "Gestión masiva de tarifas (% IPC)"}
+            {section === "contenidos" && "Editor de Contenidos Web (Textos, Fotos, Logo y Legales)"}
             {section === "changelog" && "Registro de cambios y actualizaciones"}
           </h1>
           <div className="flex items-center gap-3 text-sm">
@@ -1264,7 +1307,7 @@ export default function AdminPage() {
                   </span>
                 </div>
 
-                <div className="grid sm:grid-cols-[1fr_auto_auto] gap-3 items-end">
+                <div className="grid sm:grid-cols-[1fr_auto_auto_auto] gap-3 items-end">
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1.5">Porcentaje de variación (%)</label>
                     <input
@@ -1281,18 +1324,46 @@ export default function AdminPage() {
                     onClick={() => {
                       const val = parseFloat(ipcInput.replace(",", "."));
                       if (Number.isNaN(val)) return;
-                      setIpcPct(val);
-                      try { localStorage.setItem(TARIFAS_IPC_KEY, String(val)); } catch {}
-                      syncTarifasServer(val, undefined);
-                      showToast(`Tarifas actualizadas en bloque (${val > 0 ? `+${val}%` : `${val}%`}).`);
+                      setConfirmIpcPending(val);
                     }}
                     className="btn btn-primary !py-2.5 !px-5 text-sm"
                   >
-                    Aplicar a las 521 referencias
+                    Aplicar variación
+                  </button>
+                  <button
+                    type="button"
+                    disabled={tarifasHistory.length === 0}
+                    onClick={() => {
+                      const prev = tarifasHistory[0];
+                      if (!prev) return;
+                      setTarifasHistory((h) => h.slice(1));
+                      setIpcPct(prev.ipcPct);
+                      setIpcInput(String(prev.ipcPct));
+                      setTarifaOverrides(prev.overrides);
+                      setExcludedTarifas(prev.excluded);
+                      setCustomTarifas(prev.custom);
+                      setDeletedTarifas(prev.deleted);
+                      try {
+                        localStorage.setItem(TARIFAS_IPC_KEY, String(prev.ipcPct));
+                        localStorage.setItem(TARIFAS_OVERRIDES_KEY, JSON.stringify(prev.overrides));
+                        localStorage.setItem("tcd_tarifas_excluded_v1", JSON.stringify(prev.excluded));
+                        localStorage.setItem("tcd_tarifas_custom_v1", JSON.stringify(prev.custom));
+                        localStorage.setItem("tcd_tarifas_deleted_v1", JSON.stringify(prev.deleted));
+                      } catch {}
+                      syncTarifasServer(prev.ipcPct, prev.overrides);
+                      showToast("Último cambio en tarifas deshecho.");
+                    }}
+                    className="px-4 py-2.5 rounded-full bg-amber/20 hover:bg-amber disabled:opacity-40 disabled:pointer-events-none text-graphite text-xs font-semibold transition-colors"
+                  >
+                    ↶ Deshacer ({tarifasHistory.length})
                   </button>
                   <button
                     type="button"
                     onClick={() => {
+                      setTarifasHistory((h) => [
+                        { ipcPct, overrides: tarifaOverrides, excluded: excludedTarifas, custom: customTarifas, deleted: deletedTarifas },
+                        ...h.slice(0, 9),
+                      ]);
                       setIpcPct(0);
                       setIpcInput("0");
                       try { localStorage.setItem(TARIFAS_IPC_KEY, "0"); } catch {}
@@ -1304,6 +1375,42 @@ export default function AdminPage() {
                     Restablecer 0%
                   </button>
                 </div>
+
+                {confirmIpcPending !== null && (
+                  <div className="rounded-xl bg-amber/15 border border-amber/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p className="text-xs sm:text-sm text-graphite font-medium">
+                      <strong>¿Estás seguro de esta acción?</strong> Se aplicará una variación del{" "}
+                      <strong>{confirmIpcPending > 0 ? `+${confirmIpcPending}%` : `${confirmIpcPending}%`}</strong>{" "}
+                      a todas las referencias marcadas ({excludedTarifas.length} excluida{excludedTarifas.length === 1 ? "" : "s"}).
+                    </p>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTarifasHistory((h) => [
+                            { ipcPct, overrides: tarifaOverrides, excluded: excludedTarifas, custom: customTarifas, deleted: deletedTarifas },
+                            ...h.slice(0, 9),
+                          ]);
+                          setIpcPct(confirmIpcPending);
+                          try { localStorage.setItem(TARIFAS_IPC_KEY, String(confirmIpcPending)); } catch {}
+                          syncTarifasServer(confirmIpcPending, undefined);
+                          showToast(`Tarifas actualizadas (${confirmIpcPending > 0 ? `+${confirmIpcPending}%` : `${confirmIpcPending}%`}).`);
+                          setConfirmIpcPending(null);
+                        }}
+                        className="px-4 py-2 rounded-lg bg-graphite text-white text-xs font-semibold hover:bg-graphite/90"
+                      >
+                        Sí, confirmar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmIpcPending(null)}
+                        className="px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-slate-400 mr-1">Accesos rápidos:</span>
@@ -1320,11 +1427,76 @@ export default function AdminPage() {
                 </div>
               </div>
 
+              {/* Añadir nuevo artículo */}
+              <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Añadir nuevo artículo al catálogo</h3>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <select
+                    value={newItemCat}
+                    onChange={(e) => setNewItemCat(e.target.value)}
+                    className="input !py-2 text-xs"
+                  >
+                    {TCD_TARIFAS.map((c) => (
+                      <option key={c.category} value={c.category}>{c.category}</option>
+                    ))}
+                  </select>
+                  <input
+                    value={newItemSub}
+                    onChange={(e) => setNewItemSub(e.target.value)}
+                    placeholder="Subfamilia (ej. Retención)"
+                    className="input !py-2 text-xs"
+                  />
+                  <input
+                    value={newItemName}
+                    onChange={(e) => setNewItemName(e.target.value)}
+                    placeholder="Nombre del artículo *"
+                    className="input !py-2 text-xs"
+                  />
+                  <div className="flex gap-2">
+                    <input
+                      value={newItemPrice}
+                      onChange={(e) => setNewItemPrice(e.target.value)}
+                      placeholder="Precio € (ej. 45,00)"
+                      className="input !py-2 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!newItemName.trim() || !newItemPrice.trim()) {
+                          showToast("Introduce nombre y precio para añadir el artículo.");
+                          return;
+                        }
+                        setTarifasHistory((h) => [
+                          { ipcPct, overrides: tarifaOverrides, excluded: excludedTarifas, custom: customTarifas, deleted: deletedTarifas },
+                          ...h.slice(0, 9),
+                        ]);
+                        const added = {
+                          id: `custom-${Date.now()}`,
+                          cat: newItemCat,
+                          sub: newItemSub.trim() || "General",
+                          name: newItemName.trim(),
+                          price: newItemPrice.trim(),
+                        };
+                        const nextCustom = [added, ...customTarifas];
+                        setCustomTarifas(nextCustom);
+                        try { localStorage.setItem("tcd_tarifas_custom_v1", JSON.stringify(nextCustom)); } catch {}
+                        setNewItemName("");
+                        setNewItemPrice("");
+                        showToast(`Artículo "${added.name}" añadido a ${added.cat}.`);
+                      }}
+                      className="px-4 py-2 rounded-xl bg-graphite text-white text-xs font-semibold hover:bg-amber hover:text-graphite shrink-0 transition-colors"
+                    >
+                      + Añadir
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                 <div className="px-6 py-4 bg-slate-50 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Edición individual por referencia</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">Busca cualquier aparato para ajustar su precio base concreto.</p>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Edición individual, exclusiones IPC y borrado</h3>
+                    <p className="text-xs text-slate-400 mt-0.5">Desmarca el checkbox para excluir un artículo de la subida masiva, ajusta su precio o bórralo.</p>
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="relative w-64">
@@ -1345,18 +1517,51 @@ export default function AdminPage() {
                   {(() => {
                     const previewPct = parseFloat(ipcInput.replace(",", ".")) || 0;
                     const q = tarifaSearch.trim().toLowerCase();
-                    const allItems = TCD_TARIFAS.flatMap((c) =>
-                      c.groups.flatMap((g) => g.items.map((it) => ({ ...it, cat: c.category, sub: g.subcategory })))
-                    );
-                    const list = (q ? allItems.filter((it) => it.name.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q)) : allItems).slice(0, 12);
+                    const baseItems = TCD_TARIFAS.flatMap((c) =>
+                      c.groups.flatMap((g) => g.items.map((it) => ({ ...it, cat: c.category, sub: g.subcategory, customId: "" })))
+                    ).filter((it) => !deletedTarifas.includes(it.name));
+                    const mergedItems = [
+                      ...customTarifas.map((c) => ({ name: c.name, price: c.price, cat: c.cat, sub: c.sub, customId: c.id })),
+                      ...baseItems,
+                    ];
+                    const list = (q ? mergedItems.filter((it) => it.name.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q) || it.cat.toLowerCase().includes(q)) : mergedItems).slice(0, 15);
                     return list.map((item) => {
                       const baseVal = tarifaOverrides[item.name] ?? item.price;
                       const isOverridden = Boolean(tarifaOverrides[item.name] && tarifaOverrides[item.name] !== item.price);
+                      const isExcluded = excludedTarifas.includes(item.name);
+                      const effectivePct = isExcluded ? 0 : previewPct;
                       return (
-                        <div key={`${item.sub}-${item.name}`} className="px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
-                          <div>
-                            <p className="text-slate-800 font-medium">{item.name}</p>
-                            <p className="text-[11px] text-slate-400">{item.cat} · {item.sub}</p>
+                        <div key={`${item.customId || item.sub}-${item.name}`} className="px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
+                          <div className="flex items-start gap-3">
+                            <input
+                              type="checkbox"
+                              checked={!isExcluded}
+                              title="Incluir en subida masiva IPC"
+                              onChange={() => {
+                                setTarifasHistory((h) => [
+                                  { ipcPct, overrides: tarifaOverrides, excluded: excludedTarifas, custom: customTarifas, deleted: deletedTarifas },
+                                  ...h.slice(0, 9),
+                                ]);
+                                const nextExcl = isExcluded
+                                  ? excludedTarifas.filter((x) => x !== item.name)
+                                  : [...excludedTarifas, item.name];
+                                setExcludedTarifas(nextExcl);
+                                try { localStorage.setItem("tcd_tarifas_excluded_v1", JSON.stringify(nextExcl)); } catch {}
+                              }}
+                              className="mt-1 accent-graphite cursor-pointer"
+                            />
+                            <div>
+                              <p className="text-slate-800 font-medium flex items-center gap-2">
+                                <span>{item.name}</span>
+                                {isExcluded && (
+                                  <span className="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-semibold text-slate-500">Sin IPC</span>
+                                )}
+                                {item.customId && (
+                                  <span className="px-1.5 py-0.5 rounded bg-amber/20 text-[10px] font-semibold text-graphite">Nuevo</span>
+                                )}
+                              </p>
+                              <p className="text-[11px] text-slate-400">{item.cat} · {item.sub}</p>
+                            </div>
                           </div>
                           <div className="flex items-center gap-3 shrink-0">
                             <div className="flex items-center gap-1.5">
@@ -1374,7 +1579,7 @@ export default function AdminPage() {
                               <span className="text-xs text-slate-500">€</span>
                             </div>
                             <span className="font-mono font-bold text-graphite text-xs sm:text-sm min-w-[68px] text-right">
-                              {applyPriceDelta(baseVal, previewPct)} €
+                              {applyPriceDelta(baseVal, effectivePct)} €
                             </span>
                             {isOverridden && (
                               <button
@@ -1387,11 +1592,33 @@ export default function AdminPage() {
                                   syncTarifasServer(undefined, next);
                                   showToast(`Precio base de "${item.name}" restablecido.`);
                                 }}
-                                className="text-[11px] text-rose-600 hover:underline"
+                                className="text-[11px] text-amber-700 hover:underline"
                               >
                                 Reset
                               </button>
                             )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTarifasHistory((h) => [
+                                  { ipcPct, overrides: tarifaOverrides, excluded: excludedTarifas, custom: customTarifas, deleted: deletedTarifas },
+                                  ...h.slice(0, 9),
+                                ]);
+                                if (item.customId) {
+                                  const nextCustom = customTarifas.filter((c) => c.id !== item.customId);
+                                  setCustomTarifas(nextCustom);
+                                  try { localStorage.setItem("tcd_tarifas_custom_v1", JSON.stringify(nextCustom)); } catch {}
+                                } else {
+                                  const nextDel = [...deletedTarifas, item.name];
+                                  setDeletedTarifas(nextDel);
+                                  try { localStorage.setItem("tcd_tarifas_deleted_v1", JSON.stringify(nextDel)); } catch {}
+                                }
+                                showToast(`Artículo "${item.name}" eliminado (puedes pulsar Deshacer).`);
+                              }}
+                              className="text-[11px] text-rose-600 hover:underline"
+                            >
+                              Borrar
+                            </button>
                           </div>
                         </div>
                       );
@@ -1400,6 +1627,11 @@ export default function AdminPage() {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* 5C. CONTENIDOS WEB (GESTOR INTEGRAL DE TODA LA WEB) */}
+          {section === "contenidos" && (
+            <SiteContentEditor initialTab={contentTab} onToast={showToast} />
           )}
 
           {/* 6. REGISTRO DE CAMBIOS (TIMELINE VERTICAL CENTRADO + BUSCADOR + ACORDEÓN) */}

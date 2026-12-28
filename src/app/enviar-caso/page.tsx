@@ -293,7 +293,7 @@ function WizardContent() {
           </div>
 
           {files.length > 0 && (
-            <div className="text-xs pt-1 border-t border-graphite/10">
+            <div className="text-xs pt-1 border-t border-graphite/10 print:hidden">
               <span className="text-graphite/55">Archivos adjuntos ({files.length}):</span>{" "}
               <span className="font-mono">{files.join(", ")}</span>
             </div>
@@ -456,9 +456,12 @@ function WizardContent() {
                   body: JSON.stringify({
                     clinic,
                     doctor,
+                    email,
+                    address,
                     patient,
                     deliveryDate,
                     product: otherAppliances.trim() || family,
+                    orderComment,
                     format: "Digital STL / DICOM",
                     lab,
                     files,
@@ -785,9 +788,9 @@ function WizardContent() {
 
 export default function EnviarCasoPage() {
   return (
-    <section className="bg-bone py-16 lg:py-24">
-      <div className="max-w-5xl mx-auto px-6">
-        <div className="mb-10">
+    <section className="bg-bone py-16 lg:py-24 print:bg-white print:py-0">
+      <div className="max-w-5xl mx-auto px-6 print:px-0 print:max-w-none">
+        <div className="mb-10 print:hidden">
           <p className="tag text-titanium">Prescripción y envío de casos</p>
           <h1 className="font-display text-4xl lg:text-5xl mt-3 leading-[1.05]">Enviar caso a TCD Ortodoncia</h1>
           <p className="text-graphite/60 mt-3 max-w-2xl">
