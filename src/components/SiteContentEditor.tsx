@@ -35,13 +35,13 @@ const TABS: { id: ContentTab; label: string; previewHref: string }[] = [
   { id: "legal", label: "Textos Legales", previewHref: "/legal/aviso-legal" },
 ];
 
-function compressImageToDataUrl(file: File, maxWidth = 1400): Promise<string> {
+function compressImageToDataUrl(file: File, maxWidth = 960): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("No se pudo leer el archivo."));
     reader.onload = () => {
       const src = String(reader.result || "");
-      if (file.type === "image/svg+xml" || file.size < 250_000) {
+      if (file.type === "image/svg+xml" || file.size < 80_000) {
         resolve(src);
         return;
       }
@@ -59,7 +59,7 @@ function compressImageToDataUrl(file: File, maxWidth = 1400): Promise<string> {
           return;
         }
         ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL("image/jpeg", 0.84));
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
       };
       img.onerror = () => resolve(src);
       img.src = src;
@@ -74,12 +74,14 @@ function ImageField({
   fallback,
   onChange,
   onReset,
+  onUploaded,
 }: {
   label: string;
   value: string;
   fallback?: string;
   onChange: (next: string) => void;
   onReset?: () => void;
+  onUploaded?: (next: string) => void;
 }) {
   const preview = value || fallback || "";
   return (
@@ -95,7 +97,7 @@ function ImageField({
         <p className="text-xs font-semibold text-slate-700">{label}</p>
         <div className="flex flex-wrap items-center gap-2">
           <input
-            value={value.startsWith("data:") ? "(Imagen subida desde tu ordenador)" : value}
+            value={value.startsWith("data:") ? "(Imagen subida y lista)" : value}
             readOnly={value.startsWith("data:")}
             onChange={(e) => onChange(e.target.value)}
             placeholder={fallback || "URL de imagen o sube archivo..."}
@@ -109,10 +111,12 @@ function ImageField({
               className="hidden"
               onChange={async (e) => {
                 const f = e.target.files?.[0];
+                e.target.value = "";
                 if (!f) return;
                 try {
                   const dataUrl = await compressImageToDataUrl(f);
                   onChange(dataUrl);
+                  onUploaded?.(dataUrl);
                 } catch {}
               }}
             />
@@ -159,24 +163,39 @@ export default function SiteContentEditor({ initialTab = "general", onToast }: P
       .catch(() => {});
   }, []);
 
-  const handleSave = async () => {
+  const persistConfig = async (next: SiteConfig, okMsg = "Cambios guardados y aplicados en toda la web.") => {
     setSaving(true);
+    let storedLocal = true;
     try {
-      localStorage.setItem(SITE_CONFIG_STORAGE_KEY, JSON.stringify(config));
-    } catch {}
+      localStorage.setItem(SITE_CONFIG_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      storedLocal = false;
+    }
     try {
       const res = await fetch("/api/site-config", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config),
+        body: JSON.stringify(next),
       });
       if (!res.ok) throw new Error();
-      onToast("Cambios guardados y aplicados en toda la web.");
+      onToast(
+        storedLocal
+          ? okMsg
+          : "Guardado en servidor. La imagen es muy pesada para el caché local de este navegador."
+      );
     } catch {
-      onToast("Cambios guardados en este navegador (verifica conexión para sincronizar servidor).");
+      onToast(
+        storedLocal
+          ? "Guardado en este navegador. Pulsa Guardar de nuevo si no ves el cambio en otro dispositivo."
+          : "La imagen es demasiado grande para guardarse. Prueba con una foto más ligera (JPG/WebP)."
+      );
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSave = async () => {
+    await persistConfig(config);
   };
 
   const handleResetAll = () => {
@@ -273,7 +292,16 @@ export default function SiteContentEditor({ initialTab = "general", onToast }: P
               label="Logo corporativo personalizado (déjalo vacío para mantener el logo oficial TCD)"
               value={config.logoUrl}
               onChange={(v) => setConfig((c) => ({ ...c, logoUrl: v }))}
-              onReset={() => setConfig((c) => ({ ...c, logoUrl: "" }))}
+              onUploaded={(v) => {
+                const next = { ...config, logoUrl: v };
+                setConfig(next);
+                void persistConfig(next, "Logo guardado automáticamente.");
+              }}
+              onReset={() => {
+                const next = { ...config, logoUrl: "" };
+                setConfig(next);
+                void persistConfig(next, "Logo restaurado.");
+              }}
             />
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5">Aviso barra superior (junto a los teléfonos)</label>
@@ -465,7 +493,16 @@ export default function SiteContentEditor({ initialTab = "general", onToast }: P
               value={config.hero.image}
               fallback={DEFAULT_SITE_CONFIG.hero.image}
               onChange={(v) => setConfig((c) => ({ ...c, hero: { ...c.hero, image: v } }))}
-              onReset={() => setConfig((c) => ({ ...c, hero: { ...c.hero, image: DEFAULT_SITE_CONFIG.hero.image } }))}
+              onUploaded={(v) => {
+                const next = { ...config, hero: { ...config.hero, image: v } };
+                setConfig(next);
+                void persistConfig(next, "Foto de portada guardada automáticamente.");
+              }}
+              onReset={() => {
+                const next = { ...config, hero: { ...config.hero, image: DEFAULT_SITE_CONFIG.hero.image } };
+                setConfig(next);
+                void persistConfig(next, "Foto de portada restaurada.");
+              }}
             />
           </div>
 
@@ -553,7 +590,16 @@ export default function SiteContentEditor({ initialTab = "general", onToast }: P
               value={config.advantages.image}
               fallback={DEFAULT_SITE_CONFIG.advantages.image}
               onChange={(v) => setConfig((c) => ({ ...c, advantages: { ...c.advantages, image: v } }))}
-              onReset={() => setConfig((c) => ({ ...c, advantages: { ...c.advantages, image: DEFAULT_SITE_CONFIG.advantages.image } }))}
+              onUploaded={(v) => {
+                const next = { ...config, advantages: { ...config.advantages, image: v } };
+                setConfig(next);
+                void persistConfig(next, "Foto de Por qué TCD guardada automáticamente.");
+              }}
+              onReset={() => {
+                const next = { ...config, advantages: { ...config.advantages, image: DEFAULT_SITE_CONFIG.advantages.image } };
+                setConfig(next);
+                void persistConfig(next, "Foto de Por qué TCD restaurada.");
+              }}
             />
             <div className="grid sm:grid-cols-2 gap-3">
               {config.advantages.items.map((it, idx) => (
@@ -614,7 +660,16 @@ export default function SiteContentEditor({ initialTab = "general", onToast }: P
               value={config.damaFeature.image}
               fallback={DEFAULT_SITE_CONFIG.damaFeature.image}
               onChange={(v) => setConfig((c) => ({ ...c, damaFeature: { ...c.damaFeature, image: v } }))}
-              onReset={() => setConfig((c) => ({ ...c, damaFeature: { ...c.damaFeature, image: DEFAULT_SITE_CONFIG.damaFeature.image } }))}
+              onUploaded={(v) => {
+                const next = { ...config, damaFeature: { ...config.damaFeature, image: v } };
+                setConfig(next);
+                void persistConfig(next, "Foto del bloque Apnea guardada automáticamente.");
+              }}
+              onReset={() => {
+                const next = { ...config, damaFeature: { ...config.damaFeature, image: DEFAULT_SITE_CONFIG.damaFeature.image } };
+                setConfig(next);
+                void persistConfig(next, "Foto del bloque Apnea restaurada.");
+              }}
             />
           </div>
 
@@ -814,7 +869,28 @@ export default function SiteContentEditor({ initialTab = "general", onToast }: P
                 value={solOv.image || ""}
                 fallback={baseSol.image}
                 onChange={(v) => patchSol({ image: v })}
-                onReset={() => patchSol({ image: "" })}
+                onUploaded={(v) => {
+                  const next = {
+                    ...config,
+                    solutions: {
+                      ...config.solutions,
+                      [selectedSolSlug]: { ...(config.solutions[selectedSolSlug] || {}), image: v },
+                    },
+                  };
+                  setConfig(next);
+                  void persistConfig(next, `Foto de «${solOv.name || baseSol.name}» guardada automáticamente.`);
+                }}
+                onReset={() => {
+                  const next = {
+                    ...config,
+                    solutions: {
+                      ...config.solutions,
+                      [selectedSolSlug]: { ...(config.solutions[selectedSolSlug] || {}), image: "" },
+                    },
+                  };
+                  setConfig(next);
+                  void persistConfig(next, "Foto restaurada.");
+                }}
               />
 
               <div className="grid sm:grid-cols-2 gap-4">
@@ -991,21 +1067,48 @@ export default function SiteContentEditor({ initialTab = "general", onToast }: P
                 value={config.nosotros.heroImage}
                 fallback={DEFAULT_SITE_CONFIG.nosotros.heroImage}
                 onChange={(v) => setConfig((c) => ({ ...c, nosotros: { ...c.nosotros, heroImage: v } }))}
-                onReset={() => setConfig((c) => ({ ...c, nosotros: { ...c.nosotros, heroImage: DEFAULT_SITE_CONFIG.nosotros.heroImage } }))}
+                onUploaded={(v) => {
+                  const next = { ...config, nosotros: { ...config.nosotros, heroImage: v } };
+                  setConfig(next);
+                  void persistConfig(next, "Foto principal de Nosotros guardada automáticamente.");
+                }}
+                onReset={() => {
+                  const next = { ...config, nosotros: { ...config.nosotros, heroImage: DEFAULT_SITE_CONFIG.nosotros.heroImage } };
+                  setConfig(next);
+                  void persistConfig(next, "Foto restaurada.");
+                }}
               />
               <ImageField
                 label="Foto galería izquierda (instalaciones)"
                 value={config.nosotros.galleryImage1}
                 fallback={DEFAULT_SITE_CONFIG.nosotros.galleryImage1}
                 onChange={(v) => setConfig((c) => ({ ...c, nosotros: { ...c.nosotros, galleryImage1: v } }))}
-                onReset={() => setConfig((c) => ({ ...c, nosotros: { ...c.nosotros, galleryImage1: DEFAULT_SITE_CONFIG.nosotros.galleryImage1 } }))}
+                onUploaded={(v) => {
+                  const next = { ...config, nosotros: { ...config.nosotros, galleryImage1: v } };
+                  setConfig(next);
+                  void persistConfig(next, "Foto de galería guardada automáticamente.");
+                }}
+                onReset={() => {
+                  const next = { ...config, nosotros: { ...config.nosotros, galleryImage1: DEFAULT_SITE_CONFIG.nosotros.galleryImage1 } };
+                  setConfig(next);
+                  void persistConfig(next, "Foto restaurada.");
+                }}
               />
               <ImageField
                 label="Foto galería derecha (técnicos trabajando)"
                 value={config.nosotros.galleryImage2}
                 fallback={DEFAULT_SITE_CONFIG.nosotros.galleryImage2}
                 onChange={(v) => setConfig((c) => ({ ...c, nosotros: { ...c.nosotros, galleryImage2: v } }))}
-                onReset={() => setConfig((c) => ({ ...c, nosotros: { ...c.nosotros, galleryImage2: DEFAULT_SITE_CONFIG.nosotros.galleryImage2 } }))}
+                onUploaded={(v) => {
+                  const next = { ...config, nosotros: { ...config.nosotros, galleryImage2: v } };
+                  setConfig(next);
+                  void persistConfig(next, "Foto de galería guardada automáticamente.");
+                }}
+                onReset={() => {
+                  const next = { ...config, nosotros: { ...config.nosotros, galleryImage2: DEFAULT_SITE_CONFIG.nosotros.galleryImage2 } };
+                  setConfig(next);
+                  void persistConfig(next, "Foto restaurada.");
+                }}
               />
             </div>
           </div>

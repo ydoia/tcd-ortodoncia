@@ -144,6 +144,30 @@ export const INITIAL_CLINICS: PendingClinic[] = [
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    id: "v2.13",
+    version: "v2.13",
+    date: "30 Dic 2026",
+    title: "Autoguardado de Fotos, Selección Masiva IPC y Grupos/Subgrupos en Tarifas",
+    tag: "Backoffice",
+    summary: "Guardado automático al subir imágenes en Contenidos Web (incluido Apnea DAMA TCD), botones Seleccionar/Deseleccionar todos en Tarifas y selector/creación de nuevas familias y subgrupos.",
+    details: [
+      {
+        area: "Contenidos Web (/admin)",
+        items: [
+          "Autoguardado inmediato al subir cualquier imagen (Portada, Por qué TCD, Apnea DAMA TCD, Soluciones, Nosotros y Logo) para que no desaparezca al refrescar.",
+          "Compresión de imagen optimizada (960px, JPG 78%) y avisos explícitos si el navegador supera la cuota de caché local.",
+        ],
+      },
+      {
+        area: "Tarifas (% IPC y Catálogo)",
+        items: [
+          "Nuevos botones «Seleccionar todos» y «Deseleccionar todos» con contador en vivo de artículos incluidos/excluidos de la subida masiva IPC.",
+          "Selector dinámico de Subgrupo según la familia elegida y opciones «+ Nueva familia / grupo...» y «+ Nuevo subgrupo...» para crear categorías desde cero.",
+        ],
+      },
+    ],
+  },
+  {
     id: "v2.12",
     version: "v2.12",
     date: "28 Dic 2026",
