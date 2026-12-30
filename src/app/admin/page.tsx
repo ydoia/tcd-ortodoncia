@@ -88,6 +88,7 @@ export default function AdminPage() {
   const [newItemSubCustom, setNewItemSubCustom] = useState<string>("");
   const [newItemName, setNewItemName] = useState<string>("");
   const [newItemPrice, setNewItemPrice] = useState<string>("");
+  const [showAddTarifa, setShowAddTarifa] = useState<boolean>(false);
   const [tarifaSearch, setTarifaSearch] = useState<string>("");
   const [contentTab, setContentTab] = useState<ContentTab>("general");
   const [toast, setToast] = useState<string | null>(null);
@@ -1429,141 +1430,6 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* Añadir nuevo artículo */}
-              {(() => {
-                const allCats = Array.from(
-                  new Set([...TCD_TARIFAS.map((c) => c.category), ...customTarifas.map((c) => c.cat)])
-                );
-                const activeCatName = newItemCat === "__NEW__" ? newItemCatCustom.trim() : newItemCat;
-                const baseSubs =
-                  TCD_TARIFAS.find((c) => c.category === activeCatName)?.groups.map((g) => g.subcategory) || [];
-                const customSubs = customTarifas
-                  .filter((c) => c.cat === activeCatName)
-                  .map((c) => c.sub);
-                const allSubs = Array.from(new Set([...baseSubs, ...customSubs]));
-                const subValue =
-                  newItemSub === "__NEW__"
-                    ? "__NEW__"
-                    : allSubs.includes(newItemSub)
-                    ? newItemSub
-                    : allSubs[0] || "__NEW__";
-
-                return (
-                  <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
-                    <div>
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Añadir nuevo artículo, familia o subgrupo</h3>
-                      <p className="text-xs text-slate-400 mt-0.5">Elige una familia y su subgrupo, o selecciona «+ Nuevo…» para crear uno desde cero.</p>
-                    </div>
-                    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                      <div className="space-y-2">
-                        <select
-                          value={newItemCat}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setNewItemCat(val);
-                            if (val !== "__NEW__") {
-                              const firstSub = TCD_TARIFAS.find((c) => c.category === val)?.groups[0]?.subcategory;
-                              setNewItemSub(firstSub || "__NEW__");
-                            } else {
-                              setNewItemSub("__NEW__");
-                            }
-                          }}
-                          className="input !py-2 text-xs w-full"
-                        >
-                          {allCats.map((catName) => (
-                            <option key={catName} value={catName}>{catName}</option>
-                          ))}
-                          <option value="__NEW__">+ Nueva familia / grupo...</option>
-                        </select>
-                        {newItemCat === "__NEW__" && (
-                          <input
-                            value={newItemCatCustom}
-                            onChange={(e) => setNewItemCatCustom(e.target.value)}
-                            placeholder="Nombre de la nueva familia *"
-                            className="input !py-2 text-xs w-full border-amber"
-                          />
-                        )}
-                      </div>
-
-                      <div className="space-y-2">
-                        <select
-                          value={subValue}
-                          onChange={(e) => setNewItemSub(e.target.value)}
-                          className="input !py-2 text-xs w-full"
-                        >
-                          {allSubs.map((subName) => (
-                            <option key={subName} value={subName}>{subName}</option>
-                          ))}
-                          <option value="__NEW__">+ Nuevo subgrupo...</option>
-                        </select>
-                        {subValue === "__NEW__" && (
-                          <input
-                            value={newItemSubCustom}
-                            onChange={(e) => setNewItemSubCustom(e.target.value)}
-                            placeholder="Nombre del nuevo subgrupo *"
-                            className="input !py-2 text-xs w-full border-amber"
-                          />
-                        )}
-                      </div>
-
-                      <input
-                        value={newItemName}
-                        onChange={(e) => setNewItemName(e.target.value)}
-                        placeholder="Nombre del artículo *"
-                        className="input !py-2 text-xs self-start"
-                      />
-                      <div className="flex gap-2 self-start">
-                        <input
-                          value={newItemPrice}
-                          onChange={(e) => setNewItemPrice(e.target.value)}
-                          placeholder="Precio € (ej. 45,00)"
-                          className="input !py-2 text-xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const finalCat = newItemCat === "__NEW__" ? newItemCatCustom.trim() : newItemCat;
-                            const finalSub = subValue === "__NEW__" ? newItemSubCustom.trim() : subValue;
-                            if (!finalCat || !finalSub || !newItemName.trim() || !newItemPrice.trim()) {
-                              showToast("Completa familia, subgrupo, nombre y precio para añadir el artículo.");
-                              return;
-                            }
-                            setTarifasHistory((h) => [
-                              { ipcPct, overrides: tarifaOverrides, excluded: excludedTarifas, custom: customTarifas, deleted: deletedTarifas },
-                              ...h.slice(0, 9),
-                            ]);
-                            const added = {
-                              id: `custom-${Date.now()}`,
-                              cat: finalCat,
-                              sub: finalSub,
-                              name: newItemName.trim(),
-                              price: newItemPrice.trim(),
-                            };
-                            const nextCustom = [added, ...customTarifas];
-                            setCustomTarifas(nextCustom);
-                            try { localStorage.setItem("tcd_tarifas_custom_v1", JSON.stringify(nextCustom)); } catch {}
-                            if (newItemCat === "__NEW__") {
-                              setNewItemCat(finalCat);
-                              setNewItemCatCustom("");
-                            }
-                            if (subValue === "__NEW__") {
-                              setNewItemSub(finalSub);
-                              setNewItemSubCustom("");
-                            }
-                            setNewItemName("");
-                            setNewItemPrice("");
-                            showToast(`Artículo "${added.name}" añadido a ${added.cat} · ${added.sub}.`);
-                          }}
-                          className="px-4 py-2 rounded-xl bg-graphite text-white text-xs font-semibold hover:bg-amber hover:text-graphite shrink-0 transition-colors"
-                        >
-                          + Añadir
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-
               <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                 <div className="px-6 py-4 bg-slate-50 border-b border-slate-200/70 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1571,21 +1437,167 @@ export default function AdminPage() {
                       <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Edición individual, exclusiones IPC y borrado</h3>
                       <p className="text-xs text-slate-400 mt-0.5">Marca solo los aparatos a los que quieras aplicar la subida masiva IPC, ajusta precios o bórralos.</p>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <div className="relative w-64">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="relative w-56">
                         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                         <input
                           value={tarifaSearch}
                           onChange={(e) => setTarifaSearch(e.target.value)}
-                          placeholder="Buscar aparato (ej. MARPE, Hawley…)"
+                          placeholder="Buscar aparato…"
                           className="input !pl-9 !py-1.5 text-xs bg-white"
                         />
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowAddTarifa((v) => !v)}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors shrink-0 ${
+                          showAddTarifa
+                            ? "bg-amber text-graphite"
+                            : "bg-graphite text-white hover:bg-amber hover:text-graphite"
+                        }`}
+                      >
+                        {showAddTarifa ? "Cerrar" : "+ Añadir artículo"}
+                      </button>
                       <Link href="/catalogo#tarifas" target="_blank" className="text-xs font-semibold text-amber hover:underline shrink-0">
                         Ver tarifario ↗
                       </Link>
                     </div>
                   </div>
+
+                  {showAddTarifa && (() => {
+                    const allCats = Array.from(
+                      new Set([...TCD_TARIFAS.map((c) => c.category), ...customTarifas.map((c) => c.cat)])
+                    );
+                    const activeCatName = newItemCat === "__NEW__" ? newItemCatCustom.trim() : newItemCat;
+                    const baseSubs =
+                      TCD_TARIFAS.find((c) => c.category === activeCatName)?.groups.map((g) => g.subcategory) || [];
+                    const customSubs = customTarifas
+                      .filter((c) => c.cat === activeCatName)
+                      .map((c) => c.sub);
+                    const allSubs = Array.from(new Set([...baseSubs, ...customSubs]));
+                    const subValue =
+                      newItemSub === "__NEW__"
+                        ? "__NEW__"
+                        : allSubs.includes(newItemSub)
+                        ? newItemSub
+                        : allSubs[0] || "__NEW__";
+
+                    return (
+                      <div className="rounded-xl bg-white border border-amber/40 p-4 space-y-3 shadow-xs">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs font-bold text-graphite">Nuevo artículo, familia o subgrupo</p>
+                          <span className="text-[11px] text-slate-400">Selecciona «+ Nuevo…» para crear una categoría</span>
+                        </div>
+                        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                          <div className="space-y-1.5">
+                            <select
+                              value={newItemCat}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setNewItemCat(val);
+                                if (val !== "__NEW__") {
+                                  const firstSub = TCD_TARIFAS.find((c) => c.category === val)?.groups[0]?.subcategory;
+                                  setNewItemSub(firstSub || "__NEW__");
+                                } else {
+                                  setNewItemSub("__NEW__");
+                                }
+                              }}
+                              className="input !py-2 text-xs w-full"
+                            >
+                              {allCats.map((catName) => (
+                                <option key={catName} value={catName}>{catName}</option>
+                              ))}
+                              <option value="__NEW__">+ Nueva familia / grupo...</option>
+                            </select>
+                            {newItemCat === "__NEW__" && (
+                              <input
+                                value={newItemCatCustom}
+                                onChange={(e) => setNewItemCatCustom(e.target.value)}
+                                placeholder="Nombre nueva familia *"
+                                className="input !py-1.5 text-xs w-full border-amber"
+                              />
+                            )}
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <select
+                              value={subValue}
+                              onChange={(e) => setNewItemSub(e.target.value)}
+                              className="input !py-2 text-xs w-full"
+                            >
+                              {allSubs.map((subName) => (
+                                <option key={subName} value={subName}>{subName}</option>
+                              ))}
+                              <option value="__NEW__">+ Nuevo subgrupo...</option>
+                            </select>
+                            {subValue === "__NEW__" && (
+                              <input
+                                value={newItemSubCustom}
+                                onChange={(e) => setNewItemSubCustom(e.target.value)}
+                                placeholder="Nombre nuevo subgrupo *"
+                                className="input !py-1.5 text-xs w-full border-amber"
+                              />
+                            )}
+                          </div>
+
+                          <input
+                            value={newItemName}
+                            onChange={(e) => setNewItemName(e.target.value)}
+                            placeholder="Nombre del artículo *"
+                            className="input !py-2 text-xs self-start"
+                          />
+                          <div className="flex gap-2 self-start">
+                            <input
+                              value={newItemPrice}
+                              onChange={(e) => setNewItemPrice(e.target.value)}
+                              placeholder="Precio €"
+                              className="input !py-2 text-xs"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const finalCat = newItemCat === "__NEW__" ? newItemCatCustom.trim() : newItemCat;
+                                const finalSub = subValue === "__NEW__" ? newItemSubCustom.trim() : subValue;
+                                if (!finalCat || !finalSub || !newItemName.trim() || !newItemPrice.trim()) {
+                                  showToast("Completa familia, subgrupo, nombre y precio para añadir el artículo.");
+                                  return;
+                                }
+                                setTarifasHistory((h) => [
+                                  { ipcPct, overrides: tarifaOverrides, excluded: excludedTarifas, custom: customTarifas, deleted: deletedTarifas },
+                                  ...h.slice(0, 9),
+                                ]);
+                                const added = {
+                                  id: `custom-${Date.now()}`,
+                                  cat: finalCat,
+                                  sub: finalSub,
+                                  name: newItemName.trim(),
+                                  price: newItemPrice.trim(),
+                                };
+                                const nextCustom = [added, ...customTarifas];
+                                setCustomTarifas(nextCustom);
+                                try { localStorage.setItem("tcd_tarifas_custom_v1", JSON.stringify(nextCustom)); } catch {}
+                                if (newItemCat === "__NEW__") {
+                                  setNewItemCat(finalCat);
+                                  setNewItemCatCustom("");
+                                }
+                                if (subValue === "__NEW__") {
+                                  setNewItemSub(finalSub);
+                                  setNewItemSubCustom("");
+                                }
+                                setNewItemName("");
+                                setNewItemPrice("");
+                                setShowAddTarifa(false);
+                                showToast(`Artículo "${added.name}" añadido a ${added.cat} · ${added.sub}.`);
+                              }}
+                              className="px-3.5 py-2 rounded-xl bg-graphite text-white text-xs font-semibold hover:bg-amber hover:text-graphite shrink-0 transition-colors"
+                            >
+                              Guardar
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {(() => {
                     const allNames = [
