@@ -163,6 +163,14 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         items: [
           "Nuevos botones «Seleccionar todos» y «Deseleccionar todos» con contador en vivo de artículos incluidos/excluidos de la subida masiva IPC.",
           "Selector dinámico de Subgrupo según la familia elegida y opciones «+ Nueva familia / grupo...» y «+ Nuevo subgrupo...» para crear categorías desde cero.",
+          "Cabecera de columnas clara en Tarifas (IPC · Artículo · Precio base · Con IPC · Acción) y confirmación de seguridad antes de borrar un artículo.",
+        ],
+      },
+      {
+        area: "Orden y claridad en /admin",
+        items: [
+          "Reordenado el menú lateral priorizando la operativa diaria (Casos, Aprobar clínicas, Tarifas y Contenidos Web antes de Cursos/Noticias).",
+          "Actualizada la cabecera «Ocupación / Col.» en la tabla de Aprobar clínicas.",
         ],
       },
     ],

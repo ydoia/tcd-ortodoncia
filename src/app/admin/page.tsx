@@ -820,12 +820,12 @@ export default function AdminPage() {
         <nav className="p-4 space-y-1.5 flex-1 overflow-y-auto">
           {[
             { id: "overview", label: "Dashboard", icon: <File className="w-4 h-4" /> },
-            { id: "courses", label: "Cursos y Formación", icon: <Grad className="w-4 h-4" />, badge: coursesList.filter((p) => p.status !== "trash").length },
-            { id: "news", label: "Noticias", icon: <Spark className="w-4 h-4" />, badge: rssQueue.length },
             { id: "cases", label: "Casos y Archivos STL", icon: <Cube className="w-4 h-4" />, badge: cases.length },
             { id: "clinics", label: "Aprobar clínicas", icon: <User className="w-4 h-4" />, badge: pendingClinicsCount },
             { id: "tarifas", label: "Tarifas (% IPC)", icon: <ListIcon className="w-4 h-4" /> },
             { id: "contenidos", label: "Contenidos Web", icon: <EditIcon className="w-4 h-4" /> },
+            { id: "courses", label: "Cursos y Formación", icon: <Grad className="w-4 h-4" />, badge: coursesList.filter((p) => p.status !== "trash").length },
+            { id: "news", label: "Noticias", icon: <Spark className="w-4 h-4" />, badge: rssQueue.length },
             { id: "changelog", label: "Registro de cambios", icon: <Clock className="w-4 h-4" />, badge: CHANGELOG_ENTRIES.length },
           ].map((item) => {
             const active = section === item.id;
@@ -1253,7 +1253,7 @@ export default function AdminPage() {
                   <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
                     <tr>
                       <th className="px-6 py-3.5">Clínica / Doctor</th>
-                      <th className="px-6 py-3.5">DNI / Col.</th>
+                      <th className="px-6 py-3.5">Ocupación / Col.</th>
                       <th className="px-6 py-3.5">Sede</th>
                       <th className="px-6 py-3.5">Estado tarifas</th>
                       <th className="px-6 py-3.5 text-right">Acción</th>
@@ -1635,6 +1635,17 @@ export default function AdminPage() {
                     );
                   })()}
                 </div>
+                <div className="hidden sm:flex items-center justify-between px-6 py-2.5 bg-slate-100/70 border-b border-slate-200/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <div className="flex items-center gap-3">
+                    <span className="w-4 text-center" title="Incluir en subida masiva IPC">IPC</span>
+                    <span>Artículo / Familia · Subgrupo</span>
+                  </div>
+                  <div className="flex items-center gap-6">
+                    <span className="w-24 text-right">Precio base</span>
+                    <span className="min-w-[68px] text-right">Con IPC</span>
+                    <span className="w-16 text-right">Acción</span>
+                  </div>
+                </div>
                 <div className="divide-y divide-slate-100">
                   {(() => {
                     const previewPct = parseFloat(ipcInput.replace(",", ".")) || 0;
@@ -1722,6 +1733,7 @@ export default function AdminPage() {
                             <button
                               type="button"
                               onClick={() => {
+                                if (!window.confirm(`¿Seguro que quieres borrar "${item.name}"? (Podrás recuperarlo con Deshacer)`)) return;
                                 setTarifasHistory((h) => [
                                   { ipcPct, overrides: tarifaOverrides, excluded: excludedTarifas, custom: customTarifas, deleted: deletedTarifas },
                                   ...h.slice(0, 9),
